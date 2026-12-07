@@ -152,7 +152,7 @@ export function GenerationInvoice({ item }: GenerationInvoiceProps) {
               unit="kWh"
             />
             <ImpactRow
-              label="Warming potential"
+              label="Global warming potential"
               minimum={item.gwp_kgco2eq_min}
               maximum={item.gwp_kgco2eq_max}
               unit="kgCO₂eq"

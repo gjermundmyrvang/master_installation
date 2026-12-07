@@ -14,7 +14,7 @@ export function AttachmentSheet({ filePath, wordCount }: AttachmentSheetProps) {
 
   return (
     <article className="attachment-paper relative flex w-full max-w-2xl flex-col overflow-hidden px-7 py-8 text-stone-900 sm:px-10 sm:py-11">
-      <header className="border-b-2 border-stone-900 pb-6">
+      <header className="relative z-10 border-b-2 border-stone-900 pb-6">
         <p className="font-mono text-[0.65rem] font-bold uppercase tracking-[0.2em] text-stone-600">
           Attached document
         </p>
