@@ -9,6 +9,8 @@ from ecologits import EcoLogits
 from openai import OpenAI
 from supabase import Client, create_client
 
+from app.constants import *
+
 load_dotenv()
 
 EcoLogits.init(
@@ -22,7 +24,7 @@ app = FastAPI(title="Prompt Device API")
 # This permits only that local frontend to call this API.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[ALLOWED_ORIGIN],
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=[],
@@ -55,54 +57,6 @@ class GenerateResponse(BaseModel):
 class GenerateRequest(BaseModel):
     task_id: str
     subject: str
-
-
-ALLOWED_TASKS: dict[str, dict[str, object]] = {
-    "email": {
-        "effort_label": "Easy effort",
-        "instruction": "Draft an email about",
-        "subjects": [
-            "setting up a meeting next week to discuss a project",
-            "following up after a job interview",
-            "requesting feedback on a report",
-            "thanking a colleague for their help",
-        ],
-        "max_output_tokens": 500,
-    },
-    "ideas": {
-        "effort_label": "Medium effort",
-        "instruction": "What are some ideas for",
-        "subjects": [
-            "a healthy weekday dinner",
-            "a team-building activity",
-            "a student project about climate change",
-            "making a small apartment feel more spacious",
-        ],
-        "max_output_tokens": 1_200,
-    },
-    "report": {
-        "effort_label": "Heavy effort",
-        "instruction": "Write a detailed report about",
-        "subjects": [
-            "how cities can reduce transport-related emissions",
-            "the opportunities and limitations of renewable energy",
-            "how universities can reduce food waste",
-            "the social and environmental effects of fast fashion",
-        ],
-        "max_output_tokens": 5_000,
-    },
-}
-
-MODEL_NAME = "gpt-6-astra"
-
-
-BUCKET_NAME = "generated-images"
-
-
-IMPACT_ESTIMATION_METHOD = (
-    "EcoLogits 0.12.0; provider=openai; electricity_mix_zone=NOR; "
-    "estimates are ranges; lower precision warning may apply"
-)
 
 
 def get_supabase_client() -> Client:
@@ -194,35 +148,10 @@ def build_prompt(task_id: str, subject: str) -> str:
     if task is None:
         raise ValueError(f"Unsupported task ID: {task_id}")
 
-    if subject not in task["subjects"]:
-        raise ValueError(f"Unsupported subject for task ID: {task_id}")
+    if subject not in SUBJECTS:
+        raise ValueError(f"Unsupported subject: {subject}")
 
-    if task_id == "email":
-        return (
-            "Draft a professional email about the following topic. "
-            "Include a subject line, greeting, concise body, and closing.\n\n"
-            f"Topic: {subject}"
-        )
-
-    if task_id == "ideas":
-        return (
-            "Provide ten distinct, practical ideas for the following topic. "
-            "Give each idea a short explanation.\n\n"
-            f"Topic: {subject}"
-        )
-
-    if task_id == "report":
-        return (
-            "Write a detailed, structured report of approximately 3,000 words "
-            "about the following topic. Include a title, introduction, "
-            "clear section headings, a conclusion, and a short limitations "
-            "section. Do not invent sources, citations, statistics, or "
-            "research. If factual support would normally require a source, "
-            "describe it generally rather than inventing one.\n\n"
-            f"Topic: {subject}"
-        )
-
-    raise ValueError(f"Unsupported task ID: {task_id}")
+    return str(task["prompt"]).format(subject=subject)
 
 
 def get_impact_estimates(text_response: object) -> dict[str, object]:
@@ -330,7 +259,7 @@ def get_tasks() -> list[dict[str, object]]:
             "id": task_id,
             "effortLabel": task["effort_label"],
             "instruction": task["instruction"],
-            "subjects": task["subjects"],
+            "subjects": SUBJECTS,
         }
         for task_id, task in ALLOWED_TASKS.items()
     ]

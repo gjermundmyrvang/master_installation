@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { TypeWriter } from "./components/TypeWriter";
+import "@fontsource/fraunces/500.css";
+import "@fontsource/fraunces/600.css";
 
 type PromptTask = {
   id: string;
@@ -11,7 +13,10 @@ type PromptTask = {
 type GenerateResponse = {
   status?: string;
   detail?: string;
-  model?: string;
+};
+
+const displayFont = {
+  fontFamily: '"Fraunces", Georgia, serif',
 };
 
 function App() {
@@ -19,9 +24,10 @@ function App() {
   const [isLoadingTasks, setIsLoadingTasks] = useState(true);
   const [tasksError, setTasksError] = useState<string | null>(null);
 
+  const [hasIntroFinished, setHasIntroFinished] = useState(false);
+
   const [taskIndex, setTaskIndex] = useState(0);
   const [subjectIndex, setSubjectIndex] = useState(0);
-  const [isTaskTyping, setIsTaskTyping] = useState(true);
 
   const [generationStatus, setGenerationStatus] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -62,17 +68,15 @@ function App() {
   const currentSubject = currentTask?.subjects[subjectIndex] ?? "";
 
   const handleTaskComplete = useCallback(() => {
-    setIsTaskTyping(false);
+    setHasIntroFinished(true);
   }, []);
 
   const selectTask = useCallback((nextTaskIndex: number) => {
-    setIsTaskTyping(true);
     setTaskIndex(nextTaskIndex);
-    setSubjectIndex(0);
   }, []);
 
   const runPrompt = useCallback(async () => {
-    if (!currentTask || !currentSubject) {
+    if (!currentTask || !currentSubject || isGenerating) {
       return;
     }
 
@@ -108,9 +112,6 @@ function App() {
       if (data.status !== "stored") {
         throw new Error("Backend did not confirm that the result was stored.");
       }
-      if (!data.model) {
-        throw new Error("Backend did not return the model information.");
-      }
 
       setGenerationStatus("Your request was sent and stored successfully.");
     } catch (error) {
@@ -121,7 +122,7 @@ function App() {
     } finally {
       setIsGenerating(false);
     }
-  }, [currentSubject, currentTask]);
+  }, [currentSubject, currentTask, isGenerating]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -161,7 +162,7 @@ function App() {
         );
       }
 
-      if (event.key === "Enter") {
+      if (event.key === "Enter" && !isGenerating) {
         event.preventDefault();
         void runPrompt();
       }
@@ -172,7 +173,14 @@ function App() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [currentTask, runPrompt, selectTask, taskIndex, tasks.length]);
+  }, [
+    currentTask,
+    isGenerating,
+    runPrompt,
+    selectTask,
+    taskIndex,
+    tasks.length,
+  ]);
 
   if (isLoadingTasks) {
     return (
@@ -193,7 +201,10 @@ function App() {
   return (
     <main className="flex min-h-screen flex-col bg-stone-50 text-zinc-900">
       <section className="flex flex-1 items-center justify-center p-8">
-        <div className="max-w-6xl text-center text-5xl leading-tight tracking-tight md:text-7xl">
+        <div
+          className="max-w-6xl text-center text-5xl font-medium leading-[1.08] tracking-[-0.045em] md:text-7xl"
+          style={displayFont}
+        >
           <p className="mb-4 text-sm font-medium uppercase tracking-[0.2em] text-zinc-500 md:text-base">
             {currentTask.effortLabel}
           </p>
@@ -207,57 +218,20 @@ function App() {
             />
           </p>
 
-          <p className="mt-4 min-h-[2.5em] text-teal-600">
+          <p className="mt-4 min-h-[2.5em] text-teal-700">
             <TypeWriter
-              key={`${currentTask.id}-${subjectIndex}`}
+              key={subjectIndex}
               text={currentSubject}
               characterDelay={20}
-              start={!isTaskTyping}
+              start={hasIntroFinished}
             />
           </p>
         </div>
       </section>
 
       <section className="border-t border-zinc-200 bg-white p-6">
-        <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-2">
-          <label className="grid gap-2">
-            <span className="text-sm font-medium">Task dial</span>
-
-            <input
-              type="range"
-              min="0"
-              max={tasks.length - 1}
-              value={taskIndex}
-              onChange={(event) => selectTask(Number(event.target.value))}
-            />
-
-            <span className="text-sm text-zinc-600">
-              {currentTask.effortLabel}: {currentTask.instruction}
-            </span>
-          </label>
-
-          <label className="grid gap-2">
-            <span className="text-sm font-medium">Subject dial</span>
-
-            <input
-              type="range"
-              min="0"
-              max={Math.max(currentTask.subjects.length - 1, 0)}
-              value={subjectIndex}
-              onChange={(event) => setSubjectIndex(Number(event.target.value))}
-              disabled={currentTask.subjects.length === 0}
-            />
-
-            <span className="text-sm text-zinc-600">{currentSubject}</span>
-          </label>
-        </div>
-
         <div className="mx-auto mt-6 max-w-4xl">
           <div className="flex items-center justify-between gap-4">
-            <p className="text-sm text-zinc-500">
-              Keyboard: ↑/↓ task · ←/→ subject · Enter to run
-            </p>
-
             <button
               type="button"
               onClick={() => void runPrompt()}
