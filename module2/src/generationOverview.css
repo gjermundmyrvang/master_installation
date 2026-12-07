@@ -1,0 +1,117 @@
+.generation-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(26rem, 0.9fr);
+  gap: clamp(3rem, 6vw, 8rem);
+  height: 100dvh;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: clamp(2rem, 5vh, 4rem) clamp(3rem, 7vw, 8rem);
+}
+
+.generation-overview__archive {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.paper-edge-stack {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid rgb(57 48 38 / 25%);
+  border-bottom: 1px solid rgb(57 48 38 / 35%);
+}
+
+/*
+ * One visible paper edge for each row.
+ * The first item is at the bottom; newer entries build upward.
+ */
+.paper-edge-stack__sheet {
+  flex: 0 0 0.32rem;
+  width: 100%;
+  box-sizing: border-box;
+  border-top: 1px solid rgb(57 48 38 / 52%);
+  border-right: 1px solid rgb(57 48 38 / 22%);
+  border-left: 1px solid rgb(57 48 38 / 18%);
+  background: #e9e1d2;
+}
+
+.paper-edge-stack__sheet:nth-child(3n) {
+  width: 97%;
+  margin-left: 1.5%;
+  background: #dfd5c4;
+}
+
+.paper-edge-stack__sheet:nth-child(5n) {
+  width: 94%;
+  margin-left: 3%;
+  background: #f1ebdf;
+}
+
+.paper-edge-stack__sheet:nth-child(7n) {
+  width: 98%;
+  margin-left: 1%;
+  background: #d9cdb9;
+}
+
+.paper-edge-stack__sheet:nth-child(11n) {
+  width: 91%;
+  margin-left: 4.5%;
+  background: #eee6d7;
+}
+
+.generation-overview__archive-title,
+.generation-overview__recent-title {
+  margin: 1.25rem 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.generation-overview__recent {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.generation-overview__recent-title {
+  margin: 0 0 0.75rem;
+}
+
+.generation-overview__recent .invoice-paper {
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.paper-edge-stack {
+  position: relative;
+}
+
+.paper-edge-stack__more {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  padding: 0.35rem 0.5rem;
+  background: #f1ebdf;
+  color: #392f27;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.7rem;
+}
+
+.generation-overview__archive-legend {
+  margin: 1rem 0 0;
+  color: rgb(57 48 38 / 72%);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+}
