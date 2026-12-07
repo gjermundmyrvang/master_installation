@@ -3,6 +3,10 @@ import { tasks } from "./data/prompt";
 import { TypeWriter } from "./components/TypeWriter";
 
 function App() {
+  const [generatedResult, setGeneratedResult] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState<string | null>(null);
+
   const [taskIndex, setTaskIndex] = useState(0);
   const [subjectIndex, setSubjectIndex] = useState(0);
   const [isTaskTyping, setIsTaskTyping] = useState(true);
@@ -22,20 +26,34 @@ function App() {
   }
 
   async function runPrompt() {
+    setIsGenerating(true);
+    setGenerationError(null);
+    setGeneratedResult(null);
+
     try {
-      const response = await fetch("http://localhost:8000/health");
+      const response = await fetch("http://localhost:8000/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          prompt: `${currentTask.label} ${currentSubject}`,
+        }),
+      });
 
       if (!response.ok) {
         throw new Error(`Backend returned ${response.status}`);
       }
 
-      const data: { status: string } = await response.json();
-
-      console.log("Backend health:", data);
-      window.alert(`Backend connection successful: ${data.status}`);
+      const data: { result: string } = await response.json();
+      setGeneratedResult(data.result);
     } catch (error) {
-      console.error("Could not reach the backend:", error);
-      window.alert("Could not reach the backend. Is FastAPI running?");
+      console.error("Could not generate prompt:", error);
+      setGenerationError(
+        "Could not generate a result. Check that the backend is running.",
+      );
+    } finally {
+      setIsGenerating(false);
     }
   }
 
@@ -152,9 +170,23 @@ function App() {
             type="button"
             onClick={runPrompt}
             className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
+            disabled={isGenerating}
           >
-            Run prompt
+            {isGenerating ? "Generating…" : "Run prompt"}
           </button>
+          <div className="mt-6 min-h-12 text-center" aria-live="polite">
+            {isGenerating && (
+              <p className="text-sm text-zinc-500">Generating…</p>
+            )}
+
+            {generationError && (
+              <p className="text-sm text-red-600">{generationError}</p>
+            )}
+
+            {generatedResult && (
+              <p className="text-sm text-zinc-700">{generatedResult}</p>
+            )}
+          </div>
         </div>
       </section>
     </main>
