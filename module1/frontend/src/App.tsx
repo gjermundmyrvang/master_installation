@@ -31,15 +31,18 @@ function App() {
     setGeneratedResult(null);
 
     try {
-      const response = await fetch("http://localhost:8000/generate", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/generate`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            prompt: `${currentTask.label} ${currentSubject}`,
+          }),
         },
-        body: JSON.stringify({
-          prompt: `${currentTask.label} ${currentSubject}`,
-        }),
-      });
+      );
 
       if (!response.ok) {
         throw new Error(`Backend returned ${response.status}`);
