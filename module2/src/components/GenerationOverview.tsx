@@ -4,6 +4,7 @@ import { GenerationInvoice } from "./GenerationInvoice";
 type GenerationOverviewProps = {
   totalRecorded: number;
   mostRecentItem: GeneratedItem | null;
+  attachmentContent: string | null;
 };
 
 const MAX_VISIBLE_SHEETS = 200;
@@ -11,6 +12,7 @@ const MAX_VISIBLE_SHEETS = 200;
 export function GenerationOverview({
   totalRecorded,
   mostRecentItem,
+  attachmentContent,
 }: GenerationOverviewProps) {
   const visibleSheetCount = Math.min(totalRecorded, MAX_VISIBLE_SHEETS);
   const hiddenSheetCount = Math.max(0, totalRecorded - visibleSheetCount);
@@ -53,7 +55,12 @@ export function GenerationOverview({
           Most recent
         </h2>
 
-        {mostRecentItem ? (
+        {mostRecentItem && attachmentContent ? (
+          <GenerationInvoice
+            item={mostRecentItem}
+            attachmentContent={attachmentContent}
+          />
+        ) : mostRecentItem ? (
           <GenerationInvoice item={mostRecentItem} />
         ) : (
           <p>No contributions have been recorded yet.</p>

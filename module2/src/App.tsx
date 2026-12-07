@@ -41,6 +41,9 @@ function LivePage() {
   const [mostRecentItem, setMostRecentItem] = useState<GeneratedItem | null>(
     null,
   );
+  const [mostRecentAttachmentContent, setMostRecentAttachmentContent] =
+    useState<string | null>(null);
+
   const [totalRecorded, setTotalRecorded] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeGeneration, setActiveGeneration] =
@@ -58,6 +61,9 @@ function LivePage() {
           fetchGeneratedItemsCount(),
           fetchMostRecentGeneratedItem(),
         ]);
+        const latestAttachment = latestItem
+          ? await fetchGeneratedAttachment(latestItem.storage_path)
+          : null;
 
         if (cancelled) {
           return;
@@ -65,6 +71,7 @@ function LivePage() {
 
         setTotalRecorded(count);
         setMostRecentItem(latestItem);
+        setMostRecentAttachmentContent(latestAttachment?.content ?? null);
       } catch (error) {
         if (!cancelled) {
           setLoadError(
@@ -116,6 +123,7 @@ function LivePage() {
 
         setTotalRecorded(count);
         setMostRecentItem(item);
+        setMostRecentAttachmentContent(attachment.content);
         setActiveGeneration({
           item,
           attachmentContent: attachment.content,
@@ -139,6 +147,7 @@ function LivePage() {
         console.error("Could not display the new generated item:", error);
 
         setMostRecentItem(item);
+        setMostRecentAttachmentContent(null);
 
         try {
           const count = await fetchGeneratedItemsCount();
@@ -192,6 +201,7 @@ function LivePage() {
     <GenerationOverview
       totalRecorded={totalRecorded}
       mostRecentItem={mostRecentItem}
+      attachmentContent={mostRecentAttachmentContent}
     />
   );
 }

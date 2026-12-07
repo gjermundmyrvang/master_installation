@@ -37,7 +37,7 @@ export function AttachmentSheet({
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#eee8da] via-[#eee8da]/90 to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-[#eee8da] via-[#eee8da]/90 to-transparent"
         />
       </section>
 

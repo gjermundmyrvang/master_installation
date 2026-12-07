@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 import type { GeneratedItem } from "../types/generatedItem";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 type GenerationInvoiceProps = {
   item: GeneratedItem;
+  attachmentContent?: string;
 };
 
 type ImpactRowProps = {
@@ -69,7 +72,10 @@ function ImpactRow({ label, minimum, maximum, unit }: ImpactRowProps) {
   );
 }
 
-export function GenerationInvoice({ item }: GenerationInvoiceProps) {
+export function GenerationInvoice({
+  item,
+  attachmentContent,
+}: GenerationInvoiceProps) {
   return (
     <article className="invoice-paper relative w-full max-w-3xl overflow-hidden px-7 py-8 text-stone-900 sm:px-10 sm:py-11">
       <div
@@ -180,10 +186,25 @@ export function GenerationInvoice({ item }: GenerationInvoiceProps) {
           <p className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-stone-700">
             Generated response
           </p>
-          <p className="mt-3 max-w-prose font-serif text-lg leading-relaxed text-stone-700">
-            The generated Markdown response will be downloaded from the private
-            Storage bucket and rendered here in a later step.
-          </p>
+
+          {attachmentContent ? (
+            <div className="relative mt-3 max-h-40 overflow-hidden">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {attachmentContent}
+              </ReactMarkdown>
+
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-linear-to-t from-[#eee8da] via-[#eee8da]/90 to-transparent"
+              />
+            </div>
+          ) : (
+            <p className="mt-3 max-w-prose font-serif text-lg leading-relaxed text-stone-700">
+              Attachment preview is available when a newly generated response is
+              displayed.
+            </p>
+          )}
+
           <p className="mt-5 break-all font-mono text-[0.65rem] text-stone-500">
             FILE: {item.storage_path}
           </p>
