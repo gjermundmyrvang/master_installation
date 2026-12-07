@@ -1,0 +1,9 @@
+# Python
+backend/.venv/
+__pycache__/
+*.py[cod]
+
+# Environment files may later contain API keys
+.env
+.env.*
+!.env.example
