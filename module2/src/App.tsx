@@ -1,6 +1,22 @@
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { GenerationOverview } from "./components/GenerationOverview";
-import { sampleGeneratedItems } from "./data/sampleGeneratedItem";
+import { useEffect, useRef, useState } from "react";
+import {
+  fetchGeneratedAttachment,
+  fetchGeneratedItemsCount,
+  fetchMostRecentGeneratedItem,
+} from "./data/generatedItem";
+import type { GeneratedItem } from "./types/generatedItem";
+import { supabase } from "./lib/supabase";
+import { GenerationDocumentSet } from "./components/GenerationDocumentSet";
+
+const ACTIVE_GENERATION_DURATION_MS = 60_000;
+
+type ActiveGeneration = {
+  item: GeneratedItem;
+  attachmentContent: string;
+  attachmentWordCount: number;
+};
 
 function Navigation() {
   return (
@@ -22,11 +38,161 @@ function Navigation() {
 }
 
 function LivePage() {
+  const [mostRecentItem, setMostRecentItem] = useState<GeneratedItem | null>(
+    null,
+  );
+  const [totalRecorded, setTotalRecorded] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [activeGeneration, setActiveGeneration] =
+    useState<ActiveGeneration | null>(null);
+
+  const activeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const eventSequenceRef = useRef(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadInitialData() {
+      try {
+        const [count, latestItem] = await Promise.all([
+          fetchGeneratedItemsCount(),
+          fetchMostRecentGeneratedItem(),
+        ]);
+
+        if (cancelled) {
+          return;
+        }
+
+        setTotalRecorded(count);
+        setMostRecentItem(latestItem);
+      } catch (error) {
+        if (!cancelled) {
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : "Could not load contribution data.",
+          );
+        }
+      }
+    }
+
+    void loadInitialData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const channel = supabase
+      .channel("generated-items-inserts")
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "generated_items",
+        },
+        (payload) => {
+          void handleNewGeneratedItem(payload.new as GeneratedItem);
+        },
+      )
+      .subscribe();
+
+    async function handleNewGeneratedItem(item: GeneratedItem) {
+      const eventSequence = ++eventSequenceRef.current;
+
+      try {
+        const [count, attachment] = await Promise.all([
+          fetchGeneratedItemsCount(),
+          fetchGeneratedAttachment(item.storage_path),
+        ]);
+
+        if (cancelled || eventSequence !== eventSequenceRef.current) {
+          return;
+        }
+
+        setTotalRecorded(count);
+        setMostRecentItem(item);
+        setActiveGeneration({
+          item,
+          attachmentContent: attachment.content,
+          attachmentWordCount: attachment.wordCount,
+        });
+
+        if (activeTimeoutRef.current) {
+          clearTimeout(activeTimeoutRef.current);
+        }
+
+        activeTimeoutRef.current = setTimeout(() => {
+          setActiveGeneration(null);
+          activeTimeoutRef.current = null;
+        }, ACTIVE_GENERATION_DURATION_MS);
+      } catch (error) {
+        // The archive should still update even if the attachment download fails.
+        if (cancelled || eventSequence !== eventSequenceRef.current) {
+          return;
+        }
+
+        console.error("Could not display the new generated item:", error);
+
+        setMostRecentItem(item);
+
+        try {
+          const count = await fetchGeneratedItemsCount();
+
+          if (!cancelled && eventSequence === eventSequenceRef.current) {
+            setTotalRecorded(count);
+          }
+        } catch (countError) {
+          console.error(
+            "Could not refresh the generated item count:",
+            countError,
+          );
+        }
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      eventSequenceRef.current += 1;
+
+      if (activeTimeoutRef.current) {
+        clearTimeout(activeTimeoutRef.current);
+        activeTimeoutRef.current = null;
+      }
+
+      void supabase.removeChannel(channel);
+    };
+  }, []);
+
+  if (loadError) {
+    return <main>Unable to load the contribution archive.</main>;
+  }
+
+  if (totalRecorded === null) {
+    return <main>Loading contribution archive…</main>;
+  }
+
+  if (activeGeneration) {
+    return (
+      <main className="wall-scene flex min-h-screen items-center justify-center p-5 sm:p-8">
+        <GenerationDocumentSet
+          attachmentContent={activeGeneration.attachmentContent}
+          attachmentWordCount={activeGeneration.attachmentWordCount}
+          item={activeGeneration.item}
+        />
+      </main>
+    );
+  }
+
   return (
-    <main className="wall-scene flex min-h-screen items-center justify-center p-5 pt-20 sm:p-10">
-      <Navigation />
-      <GenerationOverview items={sampleGeneratedItems} totalRecorded={290} />
-    </main>
+    <GenerationOverview
+      totalRecorded={totalRecorded}
+      mostRecentItem={mostRecentItem}
+    />
   );
 }
 

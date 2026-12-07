@@ -1,15 +1,17 @@
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+
 type AttachmentSheetProps = {
+  content: string;
   filePath: string;
   wordCount: number;
 };
 
-const placeholderParagraphs = [
-  "This attached document represents the generated response connected to this environmental impact record. In the completed display, Markdown content from the generated text file will appear here.",
-  "The attachment is deliberately treated as its own physical page. This lets the impact receipt remain readable while also showing that each estimate corresponds to a concrete AI-generated output.",
-  "Longer responses will continue beyond the visible document area, as though further pages were placed underneath this sheet.",
-];
-
-export function AttachmentSheet({ filePath, wordCount }: AttachmentSheetProps) {
+export function AttachmentSheet({
+  content,
+  filePath,
+  wordCount,
+}: AttachmentSheetProps) {
   const remainingWords = Math.max(wordCount - 180, 0);
 
   return (
@@ -30,23 +32,7 @@ export function AttachmentSheet({ filePath, wordCount }: AttachmentSheetProps) {
 
       <section className="attachment-preview relative mt-7 flex-1 overflow-hidden">
         <div className="space-y-5 font-serif text-lg leading-relaxed text-stone-800">
-          {placeholderParagraphs.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-          ))}
-
-          <h3 className="pt-2 text-2xl">Attached output</h3>
-
-          <p>
-            The actual content may be a short sentence, a poem, an email, or a
-            longer report. This preview is intentionally constrained so that
-            exceptionally long responses do not overwhelm the receipt.
-          </p>
-
-          <ul className="list-disc space-y-1 pl-6">
-            <li>Markdown headings will become readable headings.</li>
-            <li>Lists and emphasis will retain their structure.</li>
-            <li>Raw HTML will not be rendered.</li>
-          </ul>
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
         </div>
 
         <div
