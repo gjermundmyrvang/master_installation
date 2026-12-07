@@ -22,14 +22,20 @@ The physical controller is intended to map:
 - a potentiometer to subject navigation;
 - a button to request submission.
 
-## Run locally
+## Prerequisites
 
-Install dependencies once:
+Install:
+
+- Python 3
+- Node.js and npm
+- A Supabase project and credentials
+- An API key for the configured generation provider
+
+## First-time setup
+
+### 1. Clone the repository
 
 ```bash
-cd backend
-# Create/configure the Python virtual environment and install dependencies.
-
-cd ../frontend
-pnpm install
+git clone <REPOSITORY_URL>
+cd module1
 ```
