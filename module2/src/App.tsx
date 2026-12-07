@@ -1,34 +1,51 @@
 import { Link, Navigate, Route, Routes } from "react-router-dom";
+import { GenerationDocumentSet } from "./components/GenerationDocumentSet";
+import { sampleGeneratedItem } from "./data/sampleGeneratedItem";
 
-function PageLink({ to, children }: { to: string; children: React.ReactNode }) {
+function Navigation() {
   return (
-    <Link
-      className="inline-flex border border-current px-4 py-2 text-sm uppercase tracking-[0.12em] transition-colors hover:bg-stone-900 hover:text-stone-50"
-      to={to}
-    >
-      {children}
-    </Link>
+    <nav className="fixed left-5 top-5 z-10 flex gap-2 font-mono text-xs uppercase tracking-[0.12em]">
+      <Link
+        className="border border-stone-700 bg-stone-100/90 px-3 py-2 text-stone-800 shadow-sm transition hover:bg-stone-900 hover:text-stone-100"
+        to="/live"
+      >
+        Live
+      </Link>
+      <Link
+        className="border border-stone-700 bg-stone-100/90 px-3 py-2 text-stone-800 shadow-sm transition hover:bg-stone-900 hover:text-stone-100"
+        to="/totals"
+      >
+        Totals
+      </Link>
+    </nav>
   );
 }
 
 function LivePage() {
   return (
-    <main className="flex min-h-screen flex-col items-start justify-center gap-6 bg-stone-200 p-12 text-stone-900">
-      <p className="text-sm uppercase tracking-[0.18em]">Module 2</p>
-      <h1 className="text-5xl font-semibold">Live display</h1>
-      <p className="max-w-prose text-lg">Coming soon.</p>
-      <PageLink to="/totals">View aggregate invoice</PageLink>
+    <main className="wall-scene flex min-h-screen items-center justify-center p-5 pt-20 sm:p-10">
+      <Navigation />
+      <GenerationDocumentSet
+        item={sampleGeneratedItem}
+        attachmentWordCount={1_200}
+      />
     </main>
   );
 }
 
 function TotalsPage() {
   return (
-    <main className="flex min-h-screen flex-col items-start justify-center gap-6 bg-stone-200 p-12 text-stone-900">
-      <p className="text-sm uppercase tracking-[0.18em]">Module 2</p>
-      <h1 className="text-5xl font-semibold">Aggregate invoice</h1>
-      <p className="max-w-prose text-lg">Coming soon.</p>
-      <PageLink to="/live">View live display</PageLink>
+    <main className="wall-scene flex min-h-screen items-center justify-center p-8 text-center">
+      <Navigation />
+      <section className="invoice-paper max-w-xl p-10">
+        <p className="font-mono text-xs uppercase tracking-[0.16em] text-stone-600">
+          Module 2
+        </p>
+        <h1 className="mt-3 font-serif text-5xl">Aggregate invoice</h1>
+        <p className="mt-5 text-stone-700">
+          The cumulative invoice will be built in a later step.
+        </p>
+      </section>
     </main>
   );
 }

@@ -2,12 +2,77 @@
 
 :root {
   font-family: system-ui, sans-serif;
-  color: #1b1b1b;
-  background: #e9e4da;
+  color: #1c1917;
+  background: #b8ad9c;
 }
 
 body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+}
+
+.wall-scene {
+  background-color: #aaa08f;
+  background-image:
+    radial-gradient(circle at 20% 10%, rgb(255 255 255 / 20%), transparent 32%),
+    radial-gradient(circle at 75% 80%, rgb(57 48 37 / 18%), transparent 45%),
+    repeating-linear-gradient(
+      90deg,
+      rgb(255 255 255 / 3%) 0,
+      rgb(255 255 255 / 3%) 1px,
+      transparent 1px,
+      transparent 7px
+    );
+}
+
+.invoice-paper {
+  background-color: #f4f0e5;
+  background-image:
+    linear-gradient(rgb(255 255 255 / 48%), rgb(220 211 192 / 20%)),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0,
+      transparent 3px,
+      rgb(74 62 46 / 2%) 4px
+    );
+  box-shadow:
+    0 2px 2px rgb(49 38 25 / 18%),
+    0 12px 24px rgb(49 38 25 / 25%),
+    0 34px 58px rgb(49 38 25 / 22%);
+}
+
+.attachment-placeholder {
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 42%), transparent),
+    rgb(239 233 219 / 72%);
+}
+
+.attachment-paper {
+  background-color: #eee8da;
+  background-image:
+    linear-gradient(rgb(255 255 255 / 42%), rgb(209 200 181 / 16%)),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0,
+      transparent 3px,
+      rgb(74 62 46 / 2%) 4px
+    );
+  box-shadow:
+    0 2px 2px rgb(49 38 25 / 16%),
+    0 11px 22px rgb(49 38 25 / 22%),
+    0 27px 45px rgb(49 38 25 / 18%);
+}
+
+@media (min-width: 1280px) {
+  .document-set > :first-child {
+    transform: rotate(-0.35deg);
+    transform-origin: top center;
+  }
+
+  .document-set > :last-child {
+    margin-top: 2.5rem;
+    transform: rotate(0.65deg);
+    transform-origin: top center;
+  }
 }
