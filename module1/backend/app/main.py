@@ -62,6 +62,20 @@ ALLOWED_TASKS: dict[str, dict[str, object]] = {
 }
 
 
+def build_prompt(task_id: str, subject: str) -> str:
+    task = ALLOWED_TASKS.get(task_id)
+
+    if task is None:
+        raise ValueError("Unknown task.")
+
+    allowed_subjects = task["subjects"]
+
+    if subject not in allowed_subjects:
+        raise ValueError("This subject is not allowed for the selected task.")
+
+    return f"{task['instruction']} {subject}"
+
+
 @app.post("/generate")
 def generate_prompt(request: GenerateRequest) -> dict[str, str]:
     if not os.getenv("OPENAI_API_KEY"):
@@ -70,36 +84,10 @@ def generate_prompt(request: GenerateRequest) -> dict[str, str]:
             detail="OPENAI_API_KEY is not configured on the server.",
         )
 
-    task = ALLOWED_TASKS.get(request.task_id)
-
-    if task is None:
-        raise HTTPException(status_code=400, detail="Unknown task.")
-
-    allowed_subjects = task["subjects"]
-
-    if request.subject not in allowed_subjects:
-        raise HTTPException(
-            status_code=400,
-            detail="This subject is not allowed for the selected task.",
-        )
-
-    prompt = f"{task['instruction']} {request.subject}"
-
     try:
-        client = OpenAI()
-
-        response = client.responses.create(
-            model="gpt-4.1-mini",
-            input=prompt,
-        )
-
-        return {"result": response.output_text}
-    except Exception as error:
-        print(f"OpenAI generation failed: {error}")
-        raise HTTPException(
-            status_code=502,
-            detail="The AI service could not generate a response.",
-        ) from error
+        prompt = build_prompt(request.task_id, request.subject)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
 
 @app.get("/tasks")

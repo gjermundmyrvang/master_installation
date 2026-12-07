@@ -92,7 +92,16 @@ function App() {
         throw new Error(`Backend returned ${response.status}`);
       }
 
-      const data: { result: string } = await response.json();
+      const data: { result?: string; detail?: string } = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail ?? `Backend returned ${response.status}`);
+      }
+
+      if (!data.result) {
+        throw new Error("Backend returned no generated result.");
+      }
+
       setGeneratedResult(data.result);
     } catch (error) {
       console.error("Could not generate prompt:", error);
