@@ -27,7 +27,39 @@ def health_check() -> dict[str, str]:
 
 
 class GenerateRequest(BaseModel):
-    prompt: str
+    task_id: str
+    subject: str
+
+
+ALLOWED_TASKS: dict[str, dict[str, object]] = {
+    "image": {
+        "instruction": "Generate an image of",
+        "subjects": {
+            "a cat reading in a library",
+            "a dog wearing a raincoat",
+            "an astronaut walking through a forest",
+            "a futuristic city floating above the ocean",
+        },
+    },
+    "email": {
+        "instruction": "Draft an email about",
+        "subjects": {
+            "setting up a meeting next week to discuss a project",
+            "following up after a job interview",
+            "requesting feedback on a report",
+            "thanking a colleague for their help",
+        },
+    },
+    "ideas": {
+        "instruction": "What are some ideas for",
+        "subjects": {
+            "a healthy weekday dinner",
+            "a team-building activity",
+            "a student project about climate change",
+            "making a small apartment feel more spacious",
+        },
+    },
+}
 
 
 @app.post("/generate")
@@ -38,19 +70,45 @@ def generate_prompt(request: GenerateRequest) -> dict[str, str]:
             detail="OPENAI_API_KEY is not configured on the server.",
         )
 
+    task = ALLOWED_TASKS.get(request.task_id)
+
+    if task is None:
+        raise HTTPException(status_code=400, detail="Unknown task.")
+
+    allowed_subjects = task["subjects"]
+
+    if request.subject not in allowed_subjects:
+        raise HTTPException(
+            status_code=400,
+            detail="This subject is not allowed for the selected task.",
+        )
+
+    prompt = f"{task['instruction']} {request.subject}"
+
     try:
         client = OpenAI()
 
         response = client.responses.create(
             model="gpt-4.1-mini",
-            input=request.prompt,
+            input=prompt,
         )
 
         return {"result": response.output_text}
     except Exception as error:
-        # Log technical details server-side, but do not return them to the browser.
         print(f"OpenAI generation failed: {error}")
         raise HTTPException(
             status_code=502,
             detail="The AI service could not generate a response.",
         ) from error
+
+
+@app.get("/tasks")
+def get_tasks() -> list[dict[str, object]]:
+    return [
+        {
+            "id": task_id,
+            "label": task["instruction"],
+            "subjects": sorted(task["subjects"]),
+        }
+        for task_id, task in ALLOWED_TASKS.items()
+    ]

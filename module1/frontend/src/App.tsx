@@ -1,31 +1,74 @@
 import { useCallback, useEffect, useState } from "react";
-import { tasks } from "./data/prompt";
 import { TypeWriter } from "./components/TypeWriter";
 
+type PromptTask = {
+  id: string;
+  label: string;
+  subjects: string[];
+};
+
 function App() {
-  const [generatedResult, setGeneratedResult] = useState<string | null>(null);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [generationError, setGenerationError] = useState<string | null>(null);
+  const [tasks, setTasks] = useState<PromptTask[]>([]);
+  const [isLoadingTasks, setIsLoadingTasks] = useState(true);
+  const [tasksError, setTasksError] = useState<string | null>(null);
 
   const [taskIndex, setTaskIndex] = useState(0);
   const [subjectIndex, setSubjectIndex] = useState(0);
   const [isTaskTyping, setIsTaskTyping] = useState(true);
 
+  const [generatedResult, setGeneratedResult] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadTasks() {
+      try {
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/tasks`,
+        );
+
+        if (!response.ok) {
+          throw new Error(`Backend returned ${response.status}`);
+        }
+
+        const loadedTasks: PromptTask[] = await response.json();
+
+        if (loadedTasks.length === 0) {
+          throw new Error("Backend returned no tasks.");
+        }
+
+        setTasks(loadedTasks);
+        setTaskIndex(0);
+        setSubjectIndex(0);
+      } catch (error) {
+        console.error("Could not load tasks:", error);
+        setTasksError("Could not load the available tasks.");
+      } finally {
+        setIsLoadingTasks(false);
+      }
+    }
+
+    void loadTasks();
+  }, []);
+
   const currentTask = tasks[taskIndex];
-  const currentSubject = currentTask.subjects[subjectIndex];
-  const prompt = `${currentTask.label} ${currentSubject}`;
+  const currentSubject = currentTask?.subjects[subjectIndex] ?? "";
 
   const handleTaskComplete = useCallback(() => {
     setIsTaskTyping(false);
   }, []);
 
-  function selectTask(nextTaskIndex: number) {
+  const selectTask = useCallback((nextTaskIndex: number) => {
     setIsTaskTyping(true);
     setTaskIndex(nextTaskIndex);
     setSubjectIndex(0);
-  }
+  }, []);
 
-  async function runPrompt() {
+  const runPrompt = useCallback(async () => {
+    if (!currentTask || !currentSubject) {
+      return;
+    }
+
     setIsGenerating(true);
     setGenerationError(null);
     setGeneratedResult(null);
@@ -39,7 +82,8 @@ function App() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            prompt: `${currentTask.label} ${currentSubject}`,
+            task_id: currentTask.id,
+            subject: currentSubject,
           }),
         },
       );
@@ -58,15 +102,18 @@ function App() {
     } finally {
       setIsGenerating(false);
     }
-  }
+  }, [currentSubject, currentTask]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if (!currentTask || tasks.length === 0) {
+        return;
+      }
+
       if (event.key === "ArrowUp") {
         event.preventDefault();
 
         const nextTaskIndex = (taskIndex + 1) % tasks.length;
-
         selectTask(nextTaskIndex);
       }
 
@@ -74,11 +121,10 @@ function App() {
         event.preventDefault();
 
         const nextTaskIndex = (taskIndex - 1 + tasks.length) % tasks.length;
-
         selectTask(nextTaskIndex);
       }
 
-      if (event.key === "ArrowRight") {
+      if (event.key === "ArrowRight" && currentTask.subjects.length > 0) {
         event.preventDefault();
 
         setSubjectIndex(
@@ -86,7 +132,7 @@ function App() {
         );
       }
 
-      if (event.key === "ArrowLeft") {
+      if (event.key === "ArrowLeft" && currentTask.subjects.length > 0) {
         event.preventDefault();
 
         setSubjectIndex(
@@ -98,7 +144,7 @@ function App() {
 
       if (event.key === "Enter") {
         event.preventDefault();
-        runPrompt();
+        void runPrompt();
       }
     }
 
@@ -107,7 +153,23 @@ function App() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [taskIndex, currentTask, prompt]);
+  }, [currentTask, runPrompt, selectTask, taskIndex, tasks.length]);
+
+  if (isLoadingTasks) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-stone-50 p-8 text-zinc-500">
+        Loading tasks…
+      </main>
+    );
+  }
+
+  if (tasksError || !currentTask) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-stone-50 p-8 text-red-600">
+        {tasksError ?? "No tasks are available."}
+      </main>
+    );
+  }
 
   return (
     <main className="flex min-h-screen flex-col bg-stone-50 text-zinc-900">
@@ -115,7 +177,7 @@ function App() {
         <div className="max-w-6xl text-center text-5xl leading-tight tracking-tight md:text-7xl">
           <p className="min-h-[1.25em] text-violet-600">
             <TypeWriter
-              key={currentTask.label}
+              key={currentTask.id}
               text={currentTask.label}
               characterDelay={30}
               onComplete={handleTaskComplete}
@@ -124,7 +186,7 @@ function App() {
 
           <p className="mt-4 min-h-[2.5em] text-teal-600">
             <TypeWriter
-              key={`${taskIndex}-${subjectIndex}`}
+              key={`${currentTask.id}-${subjectIndex}`}
               text={currentSubject}
               characterDelay={20}
               start={!isTaskTyping}
@@ -155,28 +217,32 @@ function App() {
             <input
               type="range"
               min="0"
-              max={currentTask.subjects.length - 1}
+              max={Math.max(currentTask.subjects.length - 1, 0)}
               value={subjectIndex}
               onChange={(event) => setSubjectIndex(Number(event.target.value))}
+              disabled={currentTask.subjects.length === 0}
             />
 
             <span className="text-sm text-zinc-600">{currentSubject}</span>
           </label>
         </div>
 
-        <div className="mx-auto mt-6 flex max-w-4xl items-center justify-between gap-4">
-          <p className="text-sm text-zinc-500">
-            Keyboard: ↑/↓ task · ←/→ subject · Enter to run
-          </p>
+        <div className="mx-auto mt-6 max-w-4xl">
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-sm text-zinc-500">
+              Keyboard: ↑/↓ task · ←/→ subject · Enter to run
+            </p>
 
-          <button
-            type="button"
-            onClick={runPrompt}
-            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
-            disabled={isGenerating}
-          >
-            {isGenerating ? "Generating…" : "Run prompt"}
-          </button>
+            <button
+              type="button"
+              onClick={() => void runPrompt()}
+              disabled={isGenerating || !currentSubject}
+              className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isGenerating ? "Generating…" : "Run prompt"}
+            </button>
+          </div>
+
           <div className="mt-6 min-h-12 text-center" aria-live="polite">
             {isGenerating && (
               <p className="text-sm text-zinc-500">Generating…</p>
