@@ -1,6 +1,6 @@
 import { Link, Navigate, Route, Routes } from "react-router-dom";
-import { GenerationDocumentSet } from "./components/GenerationDocumentSet";
-import { sampleGeneratedItem } from "./data/sampleGeneratedItem";
+import { GenerationOverview } from "./components/GenerationOverview";
+import { sampleGeneratedItems } from "./data/sampleGeneratedItem";
 
 function Navigation() {
   return (
@@ -25,10 +25,7 @@ function LivePage() {
   return (
     <main className="wall-scene flex min-h-screen items-center justify-center p-5 pt-20 sm:p-10">
       <Navigation />
-      <GenerationDocumentSet
-        item={sampleGeneratedItem}
-        attachmentWordCount={1_200}
-      />
+      <GenerationOverview items={sampleGeneratedItems} totalRecorded={290} />
     </main>
   );
 }

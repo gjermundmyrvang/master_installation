@@ -1,0 +1,66 @@
+import type { GeneratedItem } from "../types/generatedItem";
+import { GenerationInvoice } from "./GenerationInvoice";
+
+type GenerationOverviewProps = {
+  items: GeneratedItem[];
+  totalRecorded?: number;
+};
+
+const MAX_VISIBLE_SHEETS = 200;
+
+export function GenerationOverview({
+  items,
+  totalRecorded = items.length,
+}: GenerationOverviewProps) {
+  const mostRecentItem = items.at(-1);
+
+  const visibleSheetCount = Math.min(totalRecorded, MAX_VISIBLE_SHEETS);
+  const hiddenSheetCount = Math.max(0, totalRecorded - visibleSheetCount);
+
+  return (
+    <main className="generation-overview">
+      <section
+        aria-label={`${totalRecorded} generations recorded`}
+        className="generation-overview__archive"
+      >
+        <div aria-hidden="true" className="paper-edge-stack">
+          {Array.from({ length: visibleSheetCount }, (_, index) => (
+            <div className="paper-edge-stack__sheet" key={index} />
+          ))}
+
+          {hiddenSheetCount > 0 ? (
+            <span className="paper-edge-stack__more">
+              + {hiddenSheetCount.toLocaleString("en-GB")} more
+            </span>
+          ) : null}
+        </div>
+
+        <p className="generation-overview__archive-legend">
+          Each paper represents one recorded contribution.
+        </p>
+
+        <h1 className="generation-overview__archive-title">
+          {totalRecorded.toLocaleString("en-GB")} generations recorded
+        </h1>
+      </section>
+
+      <section
+        aria-labelledby="most-recent-heading"
+        className="generation-overview__recent"
+      >
+        <h2
+          className="generation-overview__recent-title"
+          id="most-recent-heading"
+        >
+          Most recent
+        </h2>
+
+        {mostRecentItem ? (
+          <GenerationInvoice item={mostRecentItem} />
+        ) : (
+          <p>No generations have been recorded yet.</p>
+        )}
+      </section>
+    </main>
+  );
+}
