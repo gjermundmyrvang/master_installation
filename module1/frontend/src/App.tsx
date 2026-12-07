@@ -16,7 +16,8 @@ function App() {
   const [subjectIndex, setSubjectIndex] = useState(0);
   const [isTaskTyping, setIsTaskTyping] = useState(true);
 
-  const [generatedResult, setGeneratedResult] = useState<string | null>(null);
+  const [generationStatus, setGenerationStatus] = useState<string | null>(null);
+
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationError, setGenerationError] = useState<string | null>(null);
 
@@ -71,7 +72,7 @@ function App() {
 
     setIsGenerating(true);
     setGenerationError(null);
-    setGeneratedResult(null);
+    setGenerationStatus(null);
 
     try {
       const response = await fetch(
@@ -92,17 +93,17 @@ function App() {
         throw new Error(`Backend returned ${response.status}`);
       }
 
-      const data: { result?: string; detail?: string } = await response.json();
+      const data: { status?: string; detail?: string } = await response.json();
 
       if (!response.ok) {
         throw new Error(data.detail ?? `Backend returned ${response.status}`);
       }
 
-      if (!data.result) {
-        throw new Error("Backend returned no generated result.");
+      if (data.status !== "stored") {
+        throw new Error("Backend did not confirm that the result was stored.");
       }
 
-      setGeneratedResult(data.result);
+      setGenerationStatus("Generated content was stored successfully.");
     } catch (error) {
       console.error("Could not generate prompt:", error);
       setGenerationError(
@@ -261,8 +262,8 @@ function App() {
               <p className="text-sm text-red-600">{generationError}</p>
             )}
 
-            {generatedResult && (
-              <p className="text-sm text-zinc-700">{generatedResult}</p>
+            {generationStatus && (
+              <p className="text-sm text-green-700">{generationStatus}</p>
             )}
           </div>
         </div>
