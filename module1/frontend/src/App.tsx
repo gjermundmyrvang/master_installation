@@ -3,7 +3,8 @@ import { TypeWriter } from "./components/TypeWriter";
 
 type PromptTask = {
   id: string;
-  label: string;
+  effortLabel: string;
+  instruction: string;
   subjects: string[];
 };
 
@@ -16,8 +17,8 @@ function App() {
   const [subjectIndex, setSubjectIndex] = useState(0);
   const [isTaskTyping, setIsTaskTyping] = useState(true);
 
+  const [generatedModel, setGeneratedModel] = useState<string | null>(null);
   const [generationStatus, setGenerationStatus] = useState<string | null>(null);
-
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationError, setGenerationError] = useState<string | null>(null);
 
@@ -93,7 +94,11 @@ function App() {
         throw new Error(`Backend returned ${response.status}`);
       }
 
-      const data: { status?: string; detail?: string } = await response.json();
+      const data: {
+        status?: string;
+        detail?: string;
+        model?: string;
+      } = await response.json();
 
       if (!response.ok) {
         throw new Error(data.detail ?? `Backend returned ${response.status}`);
@@ -102,6 +107,11 @@ function App() {
       if (data.status !== "stored") {
         throw new Error("Backend did not confirm that the result was stored.");
       }
+      if (!data.model) {
+        throw new Error("Backend did not return the model information.");
+      }
+
+      setGeneratedModel(data.model);
 
       setGenerationStatus("Generated content was stored successfully.");
     } catch (error) {
@@ -185,10 +195,14 @@ function App() {
     <main className="flex min-h-screen flex-col bg-stone-50 text-zinc-900">
       <section className="flex flex-1 items-center justify-center p-8">
         <div className="max-w-6xl text-center text-5xl leading-tight tracking-tight md:text-7xl">
+          <p className="mb-4 text-sm font-medium uppercase tracking-[0.2em] text-zinc-500 md:text-base">
+            {currentTask.effortLabel}
+          </p>
+
           <p className="min-h-[1.25em] text-violet-600">
             <TypeWriter
               key={currentTask.id}
-              text={currentTask.label}
+              text={currentTask.instruction}
               characterDelay={30}
               onComplete={handleTaskComplete}
             />
@@ -218,7 +232,9 @@ function App() {
               onChange={(event) => selectTask(Number(event.target.value))}
             />
 
-            <span className="text-sm text-zinc-600">{currentTask.label}</span>
+            <span className="text-sm text-zinc-600">
+              {currentTask.effortLabel}: {currentTask.instruction}
+            </span>
           </label>
 
           <label className="grid gap-2">
@@ -263,7 +279,16 @@ function App() {
             )}
 
             {generationStatus && (
-              <p className="text-sm text-green-700">{generationStatus}</p>
+              <div className="text-sm text-green-700">
+                <p>{generationStatus}</p>
+
+                {generatedModel && (
+                  <p className="mt-1 text-zinc-600">
+                    Model used:{" "}
+                    <span className="font-medium">{generatedModel}</span>
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </div>

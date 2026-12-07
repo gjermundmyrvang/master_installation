@@ -35,34 +35,43 @@ class GenerateRequest(BaseModel):
 
 
 ALLOWED_TASKS: dict[str, dict[str, object]] = {
-    "image": {
-        "instruction": "Generate an image of",
-        "subjects": {
-            "a cat reading in a library",
-            "a dog wearing a raincoat",
-            "an astronaut walking through a forest",
-            "a futuristic city floating above the ocean",
-        },
-    },
     "email": {
+        "effort_label": "Easy effort",
         "instruction": "Draft an email about",
-        "subjects": {
+        "subjects": [
             "setting up a meeting next week to discuss a project",
             "following up after a job interview",
             "requesting feedback on a report",
             "thanking a colleague for their help",
-        },
+        ],
+        "max_output_tokens": 500,
     },
     "ideas": {
+        "effort_label": "Medium effort",
         "instruction": "What are some ideas for",
-        "subjects": {
+        "subjects": [
             "a healthy weekday dinner",
             "a team-building activity",
             "a student project about climate change",
             "making a small apartment feel more spacious",
-        },
+        ],
+        "max_output_tokens": 1_200,
+    },
+    "report": {
+        "effort_label": "Heavy effort",
+        "instruction": "Write a detailed report about",
+        "subjects": [
+            "how cities can reduce transport-related emissions",
+            "the opportunities and limitations of renewable energy",
+            "how universities can reduce food waste",
+            "the social and environmental effects of fast fashion",
+        ],
+        "max_output_tokens": 5_000,
     },
 }
+
+MODEL_NAME = "gpt-6-astra"
+
 
 BUCKET_NAME = "generated-images"
 
@@ -81,6 +90,7 @@ def store_generated_content(
     *,
     task_id: str,
     subject: str,
+    model: str,
     content: bytes,
     content_type: str,
     file_extension: str,
@@ -103,6 +113,7 @@ def store_generated_content(
             {
                 "task_id": task_id,
                 "subject": subject,
+                "model": model,
                 "content_type": content_type,
                 "storage_path": storage_path,
             },
@@ -127,14 +138,37 @@ def build_prompt(task_id: str, subject: str) -> str:
     task = ALLOWED_TASKS.get(task_id)
 
     if task is None:
-        raise ValueError("Unknown task.")
+        raise ValueError(f"Unsupported task ID: {task_id}")
 
-    allowed_subjects = task["subjects"]
+    if subject not in task["subjects"]:
+        raise ValueError(f"Unsupported subject for task ID: {task_id}")
 
-    if subject not in allowed_subjects:
-        raise ValueError("This subject is not allowed for the selected task.")
+    if task_id == "email":
+        return (
+            "Draft a professional email about the following topic. "
+            "Include a subject line, greeting, concise body, and closing.\n\n"
+            f"Topic: {subject}"
+        )
 
-    return f"{task['instruction']} {subject}"
+    if task_id == "ideas":
+        return (
+            "Provide ten distinct, practical ideas for the following topic. "
+            "Give each idea a short explanation.\n\n"
+            f"Topic: {subject}"
+        )
+
+    if task_id == "report":
+        return (
+            "Write a detailed, structured report of approximately 3,000 words "
+            "about the following topic. Include a title, introduction, "
+            "clear section headings, a conclusion, and a short limitations "
+            "section. Do not invent sources, citations, statistics, or "
+            "research. If factual support would normally require a source, "
+            "describe it generally rather than inventing one.\n\n"
+            f"Topic: {subject}"
+        )
+
+    raise ValueError(f"Unsupported task ID: {task_id}")
 
 
 @app.post("/generate")
@@ -150,50 +184,36 @@ def generate_prompt(request: GenerateRequest) -> dict[str, str]:
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
 
+    task = ALLOWED_TASKS[request.task_id]
+    max_output_tokens = int(task["max_output_tokens"])
+
     try:
         openai_client = OpenAI()
 
-        if request.task_id == "image":
-            image_response = openai_client.images.generate(
-                model="gpt-image-2",
-                prompt=prompt,
-                size="1024x1024",
-            )
+        text_response = openai_client.responses.create(
+            model=MODEL_NAME,
+            input=prompt,
+            max_output_tokens=max_output_tokens,
+        )
 
-            image_base64 = image_response.data[0].b64_json
+        generated_text = text_response.output_text
 
-            if not image_base64:
-                raise RuntimeError("Image service returned no image data.")
+        if not generated_text:
+            raise RuntimeError("Text service returned no generated text.")
 
-            image_bytes = base64.b64decode(image_base64)
+        store_generated_content(
+            task_id=request.task_id,
+            subject=request.subject,
+            model=MODEL_NAME,
+            content=generated_text.encode("utf-8"),
+            content_type="text/plain; charset=utf-8",
+            file_extension="txt",
+        )
 
-            store_generated_content(
-                task_id=request.task_id,
-                subject=request.subject,
-                content=image_bytes,
-                content_type="image/png",
-                file_extension="png",
-            )
-        else:
-            text_response = openai_client.responses.create(
-                model="gpt-4.1-mini",
-                input=prompt,
-            )
-
-            generated_text = text_response.output_text
-
-            if not generated_text:
-                raise RuntimeError("Text service returned no generated text.")
-
-            store_generated_content(
-                task_id=request.task_id,
-                subject=request.subject,
-                content=generated_text.encode("utf-8"),
-                content_type="text/plain; charset=utf-8",
-                file_extension="txt",
-            )
-
-        return {"status": "stored"}
+        return {
+            "status": "stored",
+            "model": MODEL_NAME,
+        }
     except Exception as error:
         # Keep technical details in server logs only.
         print(f"Generation or Supabase storage failed: {error}")
@@ -209,8 +229,9 @@ def get_tasks() -> list[dict[str, object]]:
     return [
         {
             "id": task_id,
-            "label": task["instruction"],
-            "subjects": sorted(task["subjects"]),
+            "effortLabel": task["effort_label"],
+            "instruction": task["instruction"],
+            "subjects": task["subjects"],
         }
         for task_id, task in ALLOWED_TASKS.items()
     ]
