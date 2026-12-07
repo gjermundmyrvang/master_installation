@@ -8,6 +8,12 @@ type PromptTask = {
   subjects: string[];
 };
 
+type GenerateResponse = {
+  status?: string;
+  detail?: string;
+  model?: string;
+};
+
 function App() {
   const [tasks, setTasks] = useState<PromptTask[]>([]);
   const [isLoadingTasks, setIsLoadingTasks] = useState(true);
@@ -17,7 +23,6 @@ function App() {
   const [subjectIndex, setSubjectIndex] = useState(0);
   const [isTaskTyping, setIsTaskTyping] = useState(true);
 
-  const [generatedModel, setGeneratedModel] = useState<string | null>(null);
   const [generationStatus, setGenerationStatus] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationError, setGenerationError] = useState<string | null>(null);
@@ -94,11 +99,7 @@ function App() {
         throw new Error(`Backend returned ${response.status}`);
       }
 
-      const data: {
-        status?: string;
-        detail?: string;
-        model?: string;
-      } = await response.json();
+      const data: GenerateResponse = await response.json();
 
       if (!response.ok) {
         throw new Error(data.detail ?? `Backend returned ${response.status}`);
@@ -111,9 +112,7 @@ function App() {
         throw new Error("Backend did not return the model information.");
       }
 
-      setGeneratedModel(data.model);
-
-      setGenerationStatus("Generated content was stored successfully.");
+      setGenerationStatus("Your request was sent and stored successfully.");
     } catch (error) {
       console.error("Could not generate prompt:", error);
       setGenerationError(
@@ -281,13 +280,6 @@ function App() {
             {generationStatus && (
               <div className="text-sm text-green-700">
                 <p>{generationStatus}</p>
-
-                {generatedModel && (
-                  <p className="mt-1 text-zinc-600">
-                    Model used:{" "}
-                    <span className="font-medium">{generatedModel}</span>
-                  </p>
-                )}
               </div>
             )}
           </div>

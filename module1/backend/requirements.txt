@@ -6,6 +6,7 @@ cffi==2.1.1
 click==8.5.1
 cryptography==51.0.1
 deprecation==2.1.0
+ecologits==0.12.0
 fastapi==0.165.2
 h11==0.16.0
 h2==4.4.1

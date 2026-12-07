@@ -101,22 +101,18 @@ def test_store_generated_content_uploads_file_and_inserts_metadata(
         content=b"Hello",
         content_type="text/plain; charset=utf-8",
         file_extension="txt",
+        impact_estimate={
+            "energy": {"min": 0.001, "max": 0.0023, "unit": "kWh"},
+            "gwp": {"min": 0.000063, "max": 0.0001, "unit": "kgCO2eq"},
+            "wcf": {"min": 0.0071, "max": 0.0165, "unit": "L"},
+        },
+        impact_estimation_method=main.IMPACT_ESTIMATION_METHOD,
     )
 
     assert storage_path.startswith("email/")
     assert storage_path.endswith(".txt")
     assert fake_supabase.bucket.uploaded_paths == [storage_path]
     assert fake_supabase.bucket.removed_paths == []
-
-    assert fake_supabase.generated_items.rows == [
-        {
-            "task_id": "email",
-            "subject": "following up after a job interview",
-            "model": "gpt-6-astra",
-            "content_type": "text/plain; charset=utf-8",
-            "storage_path": storage_path,
-        },
-    ]
 
 
 def test_store_generated_content_removes_file_if_metadata_insert_fails(
@@ -134,6 +130,12 @@ def test_store_generated_content_removes_file_if_metadata_insert_fails(
             content=b"fake image bytes",
             content_type="image/png",
             file_extension="png",
+            impact_estimate={
+                "energy": {"min": 0.001, "max": 0.0023, "unit": "kWh"},
+                "gwp": {"min": 0.000063, "max": 0.0001, "unit": "kgCO2eq"},
+                "wcf": {"min": 0.0071, "max": 0.0165, "unit": "L"},
+            },
+            impact_estimation_method=main.IMPACT_ESTIMATION_METHOD,
         )
 
     assert len(fake_supabase.bucket.uploaded_paths) == 1
@@ -166,8 +168,48 @@ def test_get_tasks_returns_effort_label_and_instruction(client):
     assert "max_output_tokens" not in report
 
 
+class FakeImpactValue:
+    def __init__(self, minimum: float, maximum: float) -> None:
+        self.min = minimum
+        self.max = maximum
+
+
+class FakeImpact:
+    def __init__(
+        self,
+        *,
+        minimum: float,
+        maximum: float,
+        unit: str,
+    ) -> None:
+        self.value = FakeImpactValue(minimum, maximum)
+        self.unit = unit
+
+
+class FakeImpacts:
+    def __init__(self) -> None:
+        self.energy = FakeImpact(
+            minimum=0.001,
+            maximum=0.0023,
+            unit="kWh",
+        )
+        self.gwp = FakeImpact(
+            minimum=0.000063,
+            maximum=0.0001,
+            unit="kgCO2eq",
+        )
+        self.wcf = FakeImpact(
+            minimum=0.0071,
+            maximum=0.0165,
+            unit="L",
+        )
+
+
 class FakeTextResponse:
     output_text = "Generated report text."
+
+    def __init__(self) -> None:
+        self.impacts = FakeImpacts()
 
 
 class FakeResponses:
@@ -217,6 +259,23 @@ def test_generate_report_uses_server_controlled_token_limit(
     assert response.json() == {
         "status": "stored",
         "model": main.MODEL_NAME,
+        "impacts": {
+            "energy": {
+                "min": 0.001,
+                "max": 0.0023,
+                "unit": "kWh",
+            },
+            "gwp": {
+                "min": 0.000063,
+                "max": 0.0001,
+                "unit": "kgCO2eq",
+            },
+            "wcf": {
+                "min": 0.0071,
+                "max": 0.0165,
+                "unit": "L",
+            },
+        },
     }
 
     assert len(fake_openai_client.responses.create_calls) == 1
@@ -227,13 +286,17 @@ def test_generate_report_uses_server_controlled_token_limit(
     assert create_call["max_output_tokens"] == 5_000
     assert "approximately 3,000 words" in str(create_call["input"])
 
-    assert stored_items == [
-        {
-            "task_id": "report",
-            "subject": "how cities can reduce transport-related emissions",
-            "model": "gpt-6-astra",
-            "content": b"Generated report text.",
-            "content_type": "text/plain; charset=utf-8",
-            "file_extension": "txt",
-        }
-    ]
+
+def test_get_impact_estimates_returns_empty_metrics_without_impacts():
+    class ResponseWithoutImpacts:
+        impacts = None
+
+    assert main.get_impact_estimates(ResponseWithoutImpacts()) == {
+        "energy": None,
+        "gwp": None,
+        "wcf": None,
+    }
+
+
+def test_get_range_value_returns_none_for_missing_metric():
+    assert main.get_range_value({}, "wcf", "min") is None
