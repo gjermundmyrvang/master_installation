@@ -21,10 +21,22 @@ function App() {
     setSubjectIndex(0);
   }
 
-  function runPrompt() {
-    // Later, this will POST `prompt` to the FastAPI backend.
-    console.log("Prompt to send:", prompt);
-    window.alert(`Prototype mode:\n\n${prompt}`);
+  async function runPrompt() {
+    try {
+      const response = await fetch("http://localhost:8000/health");
+
+      if (!response.ok) {
+        throw new Error(`Backend returned ${response.status}`);
+      }
+
+      const data: { status: string } = await response.json();
+
+      console.log("Backend health:", data);
+      window.alert(`Backend connection successful: ${data.status}`);
+    } catch (error) {
+      console.error("Could not reach the backend:", error);
+      window.alert("Could not reach the backend. Is FastAPI running?");
+    }
   }
 
   useEffect(() => {
