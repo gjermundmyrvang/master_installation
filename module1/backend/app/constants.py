@@ -109,7 +109,7 @@ ALLOWED_TASKS: dict[str, dict[str, object]] = {
 MODEL_NAME = "gpt-6-astra"
 
 
-BUCKET_NAME = "generated-images"
+BUCKET_NAME = "generated-content"
 
 
 IMPACT_ESTIMATION_METHOD = (
