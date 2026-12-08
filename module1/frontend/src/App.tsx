@@ -29,9 +29,13 @@ function App() {
   const [taskIndex, setTaskIndex] = useState(0);
   const [subjectIndex, setSubjectIndex] = useState(0);
 
-  const [generationStatus, setGenerationStatus] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationError, setGenerationError] = useState<string | null>(null);
+  const [generationElapsedSeconds, setGenerationElapsedSeconds] = useState(0);
+  const [generationComplete, setGenerationComplete] = useState(false);
+
+  const completionMessage =
+    "Request processed successfully and the result will be shown on the screen on the wall to your right.";
 
   useEffect(() => {
     async function loadTasks() {
@@ -64,8 +68,41 @@ function App() {
     void loadTasks();
   }, []);
 
+  useEffect(() => {
+    if (!isGenerating) {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      setGenerationElapsedSeconds((seconds) => seconds + 1);
+    }, 1000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [isGenerating]);
+
+  useEffect(() => {
+    if (!generationComplete) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setGenerationComplete(false);
+    }, 10000);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [generationComplete]);
+
   const currentTask = tasks[taskIndex];
   const currentSubject = currentTask?.subjects[subjectIndex] ?? "";
+
+  const generationMessage =
+    generationElapsedSeconds >= 15
+      ? "Still working, this prompt requires a little more work."
+      : "Processing request.";
 
   const handleTaskComplete = useCallback(() => {
     setHasIntroFinished(true);
@@ -73,6 +110,7 @@ function App() {
 
   const selectTask = useCallback((nextTaskIndex: number) => {
     setTaskIndex(nextTaskIndex);
+    setGenerationError(null);
   }, []);
 
   const runPrompt = useCallback(async () => {
@@ -80,9 +118,10 @@ function App() {
       return;
     }
 
+    setGenerationElapsedSeconds(0);
     setIsGenerating(true);
     setGenerationError(null);
-    setGenerationStatus(null);
+    setGenerationComplete(false);
 
     try {
       const response = await fetch(
@@ -99,10 +138,6 @@ function App() {
         },
       );
 
-      if (!response.ok) {
-        throw new Error(`Backend returned ${response.status}`);
-      }
-
       const data: GenerateResponse = await response.json();
 
       if (!response.ok) {
@@ -112,8 +147,7 @@ function App() {
       if (data.status !== "stored") {
         throw new Error("Backend did not confirm that the result was stored.");
       }
-
-      setGenerationStatus("Your request was sent and stored successfully.");
+      setGenerationComplete(true);
     } catch (error) {
       console.error("Could not generate prompt:", error);
       setGenerationError(
@@ -199,64 +233,64 @@ function App() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col bg-stone-50 text-zinc-900">
-      <section className="flex flex-1 items-center justify-center p-8">
+    <main className="flex min-h-screen items-center justify-center bg-stone-50 p-8 text-zinc-900">
+      <section className="flex w-full items-center justify-center">
         <div
           className="max-w-6xl text-center text-5xl font-medium leading-[1.08] tracking-[-0.045em] md:text-7xl"
           style={displayFont}
+          aria-live="polite"
         >
-          <p className="mb-4 text-sm font-medium uppercase tracking-[0.2em] text-zinc-500 md:text-base">
-            {currentTask.effortLabel}
-          </p>
+          {isGenerating ? (
+            <>
+              <p className="min-h-[1.25em] text-zinc-900">
+                <TypeWriter
+                  key={generationMessage}
+                  text={generationMessage}
+                  characterDelay={30}
+                />
+              </p>
 
-          <p className="min-h-[1.25em] text-violet-600">
-            <TypeWriter
-              key={currentTask.id}
-              text={currentTask.instruction}
-              characterDelay={30}
-              onComplete={handleTaskComplete}
-            />
-          </p>
+              <p className="mt-6 text-sm font-medium tracking-normal text-zinc-500">
+                {generationElapsedSeconds}s
+              </p>
+            </>
+          ) : generationComplete ? (
+            <p className="min-h-[1.25em] text-green-500">
+              <TypeWriter
+                key="generation-complete"
+                text={completionMessage}
+                characterDelay={20}
+              />
+            </p>
+          ) : generationError ? (
+            <p className="min-h-[1.25em] text-red-600">
+              <TypeWriter
+                key={generationError}
+                text={generationError}
+                characterDelay={20}
+              />
+            </p>
+          ) : (
+            <>
+              <p className="min-h-[1.25em] text-violet-600">
+                <TypeWriter
+                  key={currentTask.id}
+                  text={currentTask.instruction}
+                  characterDelay={30}
+                  onComplete={handleTaskComplete}
+                />
+              </p>
 
-          <p className="mt-4 min-h-[2.5em] text-teal-700">
-            <TypeWriter
-              key={subjectIndex}
-              text={currentSubject}
-              characterDelay={20}
-              start={hasIntroFinished}
-            />
-          </p>
-        </div>
-      </section>
-
-      <section className="border-t border-zinc-200 bg-white p-6">
-        <div className="mx-auto mt-6 max-w-4xl">
-          <div className="flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={() => void runPrompt()}
-              disabled={isGenerating || !currentSubject}
-              className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isGenerating ? "Generating…" : "Run prompt"}
-            </button>
-          </div>
-
-          <div className="mt-6 min-h-12 text-center" aria-live="polite">
-            {isGenerating && (
-              <p className="text-sm text-zinc-500">Generating…</p>
-            )}
-
-            {generationError && (
-              <p className="text-sm text-red-600">{generationError}</p>
-            )}
-
-            {generationStatus && (
-              <div className="text-sm text-green-700">
-                <p>{generationStatus}</p>
-              </div>
-            )}
-          </div>
+              <p className="mt-4 min-h-[2.5em] text-teal-700">
+                <TypeWriter
+                  key={subjectIndex}
+                  text={currentSubject}
+                  characterDelay={20}
+                  start={hasIntroFinished}
+                />
+              </p>
+            </>
+          )}
         </div>
       </section>
     </main>
