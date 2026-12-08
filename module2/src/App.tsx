@@ -1,4 +1,4 @@
-import { Link, Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { GenerationOverview } from "./components/GenerationOverview";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -9,6 +9,10 @@ import {
 import type { GeneratedItem } from "./types/generatedItem";
 import { supabase } from "./lib/supabase";
 import { GenerationDocumentSet } from "./components/GenerationDocumentSet";
+import {
+  AggregateInvoice,
+  type TaskImpactTotals,
+} from "./components/AggregateInvoice";
 
 const ACTIVE_GENERATION_DURATION_MS = 60_000;
 
@@ -17,25 +21,6 @@ type ActiveGeneration = {
   attachmentContent: string;
   attachmentWordCount: number;
 };
-
-function Navigation() {
-  return (
-    <nav className="fixed left-5 top-5 z-10 flex gap-2 font-mono text-xs uppercase tracking-[0.12em]">
-      <Link
-        className="border border-stone-700 bg-stone-100/90 px-3 py-2 text-stone-800 shadow-sm transition hover:bg-stone-900 hover:text-stone-100"
-        to="/live"
-      >
-        Live
-      </Link>
-      <Link
-        className="border border-stone-700 bg-stone-100/90 px-3 py-2 text-stone-800 shadow-sm transition hover:bg-stone-900 hover:text-stone-100"
-        to="/totals"
-      >
-        Totals
-      </Link>
-    </nav>
-  );
-}
 
 function LivePage() {
   const [mostRecentItem, setMostRecentItem] = useState<GeneratedItem | null>(
@@ -209,18 +194,72 @@ function LivePage() {
 }
 
 function TotalsPage() {
+  const [rows, setRows] = useState<TaskImpactTotals[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let requestSequence = 0;
+
+    async function loadTotals() {
+      const sequence = ++requestSequence;
+      const { data, error: queryError } = await supabase.rpc(
+        "get_task_impact_totals",
+      );
+
+      if (cancelled || sequence !== requestSequence) return;
+
+      if (queryError) {
+        console.error("Could not load aggregate invoice:", queryError);
+        setError("Could not refresh the aggregate invoice.");
+        return;
+      }
+
+      setRows(data as TaskImpactTotals[]);
+      setError(null);
+    }
+
+    const channel = supabase
+      .channel("generated-items-totals")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "generated_items" },
+        () => {
+          void loadTotals();
+        },
+      )
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          void loadTotals();
+        }
+      });
+
+    void loadTotals();
+
+    return () => {
+      cancelled = true;
+      void supabase.removeChannel(channel);
+    };
+  }, []);
+
+  if (!rows) {
+    return (
+      <main className="wall-scene flex min-h-screen items-center justify-center p-8">
+        {error ?? "Loading aggregate invoice…"}
+      </main>
+    );
+  }
+
   return (
-    <main className="wall-scene flex min-h-screen items-center justify-center p-8 text-center">
-      <Navigation />
-      <section className="invoice-paper max-w-xl p-10">
-        <p className="font-mono text-xs uppercase tracking-[0.16em] text-stone-600">
-          Module 2
+    <main className="wall-scene min-h-screen p-5 sm:p-8">
+      <div className="flex justify-center">
+        <AggregateInvoice rows={rows} />
+      </div>
+      {error && (
+        <p role="alert" className="mx-auto mt-4 max-w-3xl text-sm text-red-700">
+          {error} Showing the last successfully loaded totals.
         </p>
-        <h1 className="mt-3 font-serif text-5xl">Aggregate invoice</h1>
-        <p className="mt-5 text-stone-700">
-          The cumulative invoice will be built in a later step.
-        </p>
-      </section>
+      )}
     </main>
   );
 }
