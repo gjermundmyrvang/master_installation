@@ -100,6 +100,11 @@ export function AttachmentSheet({
         <div className="space-y-5 pb-10 font-serif text-lg leading-relaxed text-stone-800">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
         </div>
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-[#eee8da] via-[#eee8da]/90 to-transparent"
+        />
       </section>
 
       <footer className="mt-5 shrink-0 border-t border-stone-400/70 pt-4">
