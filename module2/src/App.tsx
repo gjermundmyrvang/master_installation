@@ -187,12 +187,14 @@ function LivePage() {
 
   if (activeGeneration) {
     return (
-      <main className="wall-scene flex min-h-screen items-center justify-center p-5 sm:p-8">
-        <GenerationDocumentSet
-          attachmentContent={activeGeneration.attachmentContent}
-          attachmentWordCount={activeGeneration.attachmentWordCount}
-          item={activeGeneration.item}
-        />
+      <main className="wall-scene min-h-screen overflow-hidden p-5 sm:p-8">
+        <div className="flex min-h-[calc(100dvh-2.5rem)] items-start justify-center sm:min-h-[calc(100dvh-4rem)]">
+          <GenerationDocumentSet
+            attachmentContent={activeGeneration.attachmentContent}
+            attachmentWordCount={activeGeneration.attachmentWordCount}
+            item={activeGeneration.item}
+          />
+        </div>
       </main>
     );
   }

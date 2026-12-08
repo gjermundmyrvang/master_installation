@@ -36,7 +36,7 @@ export function GenerationOverview({
         </div>
 
         <p className="generation-overview__archive-legend">
-          Each paper represents one recorded contribution.
+          Each paper represents one recorded contribution at this installation.
         </p>
 
         <h1 className="generation-overview__archive-title">
@@ -59,6 +59,7 @@ export function GenerationOverview({
           <GenerationInvoice
             item={mostRecentItem}
             attachmentContent={attachmentContent}
+            autoScrollAttachmentPreview={true}
           />
         ) : mostRecentItem ? (
           <GenerationInvoice item={mostRecentItem} />
