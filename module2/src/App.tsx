@@ -41,6 +41,9 @@ function LivePage() {
   const [mostRecentItem, setMostRecentItem] = useState<GeneratedItem | null>(
     null,
   );
+  const [latestAttachmentContent, setLatestAttachmentContent] = useState<
+    string | null
+  >(null);
   const [totalRecorded, setTotalRecorded] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeGeneration, setActiveGeneration] =
@@ -121,6 +124,7 @@ function LivePage() {
           attachmentContent: attachment.content,
           attachmentWordCount: attachment.wordCount,
         });
+        setLatestAttachmentContent(attachment.content);
 
         if (activeTimeoutRef.current) {
           clearTimeout(activeTimeoutRef.current);
@@ -139,6 +143,7 @@ function LivePage() {
         console.error("Could not display the new generated item:", error);
 
         setMostRecentItem(item);
+        setLatestAttachmentContent(null);
 
         try {
           const count = await fetchGeneratedItemsCount();
@@ -178,12 +183,14 @@ function LivePage() {
 
   if (activeGeneration) {
     return (
-      <main className="wall-scene flex min-h-screen items-center justify-center p-5 sm:p-8">
-        <GenerationDocumentSet
-          attachmentContent={activeGeneration.attachmentContent}
-          attachmentWordCount={activeGeneration.attachmentWordCount}
-          item={activeGeneration.item}
-        />
+      <main className="wall-scene min-h-screen overflow-hidden p-5 sm:p-8">
+        <div className="flex min-h-[calc(100dvh-2.5rem)] items-start justify-center sm:min-h-[calc(100dvh-4rem)]">
+          <GenerationDocumentSet
+            attachmentContent={activeGeneration.attachmentContent}
+            attachmentWordCount={activeGeneration.attachmentWordCount}
+            item={activeGeneration.item}
+          />
+        </div>
       </main>
     );
   }
@@ -192,6 +199,7 @@ function LivePage() {
     <GenerationOverview
       totalRecorded={totalRecorded}
       mostRecentItem={mostRecentItem}
+      attachmentContent={latestAttachmentContent}
     />
   );
 }
