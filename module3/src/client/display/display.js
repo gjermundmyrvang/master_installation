@@ -49,9 +49,6 @@ const ROOT_LABEL_PADDING_Y = 7;
 const ROOT_LABEL_MAX_WIDTH = 220;
 const ROOT_LABEL_FONT_SIZE = 14;
 
-let targetCursor = null;
-let smoothedCursor = null;
-
 const CURSOR_SMOOTHING = 0.08;
 
 let collisionElapsed = 0;
@@ -224,7 +221,7 @@ function createRootPreviewLabel(node) {
     text: getRootPreview(node.text),
     style: new TextStyle({
       fill: "#1d1d1d",
-      fontFamily: "Arial, sans-serif",
+      fontFamily: "Fraunces, Georgia, sans-serif",
       fontSize: ROOT_LABEL_FONT_SIZE,
       fontWeight: "600",
       wordWrap: true,
@@ -480,6 +477,7 @@ function updateNodeCaptures(cursors) {
     });
   }
 }
+
 function findCapturedNodeId(cursor) {
   const cursorX = cursor.x * pixiApp.screen.width;
   const cursorY = cursor.y * pixiApp.screen.height;
@@ -896,7 +894,7 @@ function renderLegend() {
   legendLayer.removeChildren();
 
   const padding = 18;
-  const panelWidth = 255;
+  const panelWidth = 400;
   const panelHeight = 130;
 
   const panel = new Graphics();
@@ -904,7 +902,7 @@ function renderLegend() {
   panel.rect(0, 0, panelWidth, panelHeight, 12);
   panel.fill({
     color: 0xffffff,
-    alpha: 0.9,
+    alpha: 0.3,
   });
 
   panel.stroke({
@@ -916,10 +914,10 @@ function renderLegend() {
   legendLayer.addChild(panel);
 
   const title = new Text({
-    text: "The thought forest",
+    text: "Explore or join discussion",
     style: new TextStyle({
       fill: "#1d1d1d",
-      fontFamily: "Arial, sans-serif",
+      fontFamily: "Fraunces, Georgia, sans-serif",
       fontSize: 16,
       fontWeight: "700",
     }),
@@ -934,7 +932,7 @@ function renderLegend() {
     y: 50,
     color: ROOT_NODE_COLOR,
     radius: 12,
-    label: "A larger node is a new thought",
+    label: "A larger node represents a question related to the topic",
   });
 
   addLegendItem({
@@ -945,10 +943,10 @@ function renderLegend() {
   });
 
   const instruction = new Text({
-    text: "Move close to a node to explore it.",
+    text: "Move your cursor close to a node to explore it.",
     style: new TextStyle({
       fill: "#4a4a4a",
-      fontFamily: "Arial, sans-serif",
+      fontFamily: "Fraunces, Georgia, sans-serif",
       fontSize: 12,
     }),
   });
@@ -967,6 +965,7 @@ function addLegendItem({ y, color, radius, label }) {
 
   marker.circle(0, 0, radius);
   marker.fill({ color });
+  marker.stroke({ color: "black" });
 
   marker.x = 32;
   marker.y = y + radius / 2;
@@ -975,7 +974,7 @@ function addLegendItem({ y, color, radius, label }) {
     text: label,
     style: new TextStyle({
       fill: "#2d2d2d",
-      fontFamily: "Arial, sans-serif",
+      fontFamily: "Fraunces, Georgia, sans-serif",
       fontSize: 13,
     }),
   });
