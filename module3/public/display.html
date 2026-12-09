@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shared Display</title>
+
+    <link rel="stylesheet" href="/src/client/display/display.css">
+</head>
+
+<body>
+    <main id="display-app">
+        <div id="pixi-container" aria-label="Shared forest display"></div>
+
+        <section id="qr-panel" aria-label="Join the installation">
+            <img id="controller-qr-code" alt="QR code for opening the controller">
+        </section>
+
+        <div id="cursor-layer" aria-label="Active visitor cursors"></div>
+
+        <aside id="display-status">
+            <p>
+                Server:
+                <strong id="connection-status">Connecting…</strong>
+            </p>
+
+            <p>
+                Controllers:
+                <strong id="controller-count">0 / 3</strong>
+            </p>
+        </aside>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script type="module" src="/src/client/display/display.js"></script>
+</body>
+
+</html>
