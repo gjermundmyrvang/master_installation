@@ -34,6 +34,11 @@ const replyFormError = document.querySelector("#reply-form-error");
 const submitReplyNodeButton = document.querySelector("#submit-reply-node");
 const replyingTo = document.querySelector("#replying-to");
 
+const readThreadButton = document.querySelector("#read-thread-button");
+const threadView = document.querySelector("#thread-view");
+const threadContent = document.querySelector("#thread-content");
+const backFromThreadButton = document.querySelector("#back-from-thread-button");
+
 let socket = null;
 let capturedNode = null;
 let activePointerId = null;
@@ -217,6 +222,21 @@ replyNodeForm.addEventListener("submit", (event) => {
   });
 });
 
+readThreadButton.addEventListener("click", () => {
+  if (!capturedNode) {
+    return;
+  }
+  socket.emit("thread:read", {
+    nodeId: capturedNode.id,
+  });
+});
+
+backFromThreadButton.addEventListener("click", () => {
+  threadView.hidden = true;
+  readyView.hidden = false;
+  showOnly(readyView);
+});
+
 function connectController() {
   showOnly(connectingView);
 
@@ -243,15 +263,35 @@ function connectController() {
 
     if (!node) {
       startReplyNodeButton.disabled = true;
+      readThreadButton.disabled = true;
 
       captureStatus.textContent =
-        "Move your object over an orange or yellow thought to select it.";
+        "Move your object over a question (orange) or reply (yellow) to select it.";
+
+      captureStatus.classList.remove(
+        "capture-status--root",
+        "capture-status--reply",
+      );
 
       return;
     }
 
+    const isRootNode = node.parentId === null;
+
     startReplyNodeButton.disabled = false;
-    captureStatus.textContent = capturedNode.text ?? "";
+    readThreadButton.disabled = false;
+
+    captureStatus.textContent = `"${node.text ?? ""}"`;
+    captureStatus.classList.toggle("capture-status--root", isRootNode);
+    captureStatus.classList.toggle("capture-status--reply", !isRootNode);
+  });
+
+  socket.on("thread:read", (payload) => {
+    readyView.hidden = true;
+    threadView.hidden = false;
+
+    showOnly(threadView);
+    renderThread(payload.rootNode, payload.nodes, payload.selectedNodeId);
   });
 
   socket.on("disconnect", () => {
@@ -332,6 +372,7 @@ function showOnly(viewToShow) {
     replyNodeFormView,
     fullView,
     errorView,
+    threadView,
   ];
 
   for (const view of views) {
@@ -365,4 +406,68 @@ function showReplyFormError(message) {
 function clearReplyFormMessages() {
   replyFormError.textContent = "";
   replyFormError.hidden = true;
+}
+function renderThread(rootNode, nodes, selectedNodeId) {
+  threadContent.replaceChildren();
+
+  const childrenByParentId = new Map();
+
+  for (const node of nodes) {
+    if (!childrenByParentId.has(node.parentId)) {
+      childrenByParentId.set(node.parentId, []);
+    }
+
+    childrenByParentId.get(node.parentId).push(node);
+  }
+
+  const fragment = document.createDocumentFragment();
+
+  appendThreadNodes(fragment, rootNode, childrenByParentId, selectedNodeId);
+
+  threadContent.append(fragment);
+
+  threadContent.querySelector(".thread-node--selected")?.scrollIntoView({
+    behavior: "smooth",
+    block: "center",
+  });
+}
+
+function appendThreadNodes(
+  container,
+  node,
+  childrenByParentId,
+  selectedNodeId,
+  depth = 0,
+) {
+  const item = document.createElement("article");
+  item.className = "thread-node";
+
+  const isRootNode = node.parentId === null;
+  const isSelectedNode = node.id === selectedNodeId;
+
+  item.classList.toggle("thread-node--root", isRootNode);
+  item.classList.toggle("thread-node--reply", !isRootNode);
+  item.classList.toggle("thread-node--selected", isSelectedNode);
+
+  // Never visually indent more than three levels.
+  item.style.setProperty("--thread-depth", Math.min(depth, 3));
+
+  const text = document.createElement("p");
+  text.className = "thread-node__text";
+  text.textContent = node.text ?? "";
+
+  item.append(text);
+  container.append(item);
+
+  const children = childrenByParentId.get(node.id) ?? [];
+
+  for (const child of children) {
+    appendThreadNodes(
+      container,
+      child,
+      childrenByParentId,
+      selectedNodeId,
+      depth + 1,
+    );
+  }
 }

@@ -35,6 +35,15 @@ const controllerQrCode = await QRCode.toDataURL(controllerUrl, {
   width: 320,
 });
 
+let cursorsDirty = false;
+
+setInterval(() => {
+  if (!cursorsDirty) return;
+
+  cursorsDirty = false;
+  io.to("displays").volatile.emit("cursors:update", getCursorState());
+}, 1000 / 40);
+
 const controllers = new Map();
 const displaySockets = new Set();
 
@@ -82,6 +91,7 @@ io.on("connection", (socket) => {
 
   socket.on("display:register", () => {
     displaySockets.add(socket.id);
+    socket.join("displays");
   });
 
   socket.on("controller:register", (acknowledge) => {
@@ -135,7 +145,7 @@ io.on("connection", (socket) => {
     controller.x = clamp(controller.x + movement.dx, 0, 1);
     controller.y = clamp(controller.y + movement.dy, 0, 1);
 
-    io.volatile.emit("cursors:update", getCursorState());
+    cursorsDirty = true;
   });
 
   socket.on("cursor:capture", (payload) => {
@@ -195,6 +205,40 @@ io.on("connection", (socket) => {
     });
 
     broadcastCursors();
+  });
+
+  socket.on("thread:read", ({ nodeId }) => {
+    const selectedNode = forestStore
+      .getNodes()
+      .find((forestNode) => forestNode.id === nodeId);
+
+    if (!selectedNode) {
+      return;
+    }
+
+    const allNodes = forestStore.getNodes();
+
+    const rootNode = allNodes.find(
+      (forestNode) => forestNode.id === selectedNode.rootId,
+    );
+
+    if (!rootNode) {
+      console.error(
+        `Could not find root node ${selectedNode.rootId} for node ${selectedNode.id}`,
+      );
+
+      return;
+    }
+
+    const threadNodes = allNodes.filter(
+      (forestNode) => forestNode.rootId === selectedNode.rootId,
+    );
+
+    socket.emit("thread:read", {
+      rootNode,
+      nodes: threadNodes,
+      selectedNodeId: selectedNode.id,
+    });
   });
 
   socket.on("disconnect", (reason) => {
