@@ -13,15 +13,45 @@
     <div id="notice-overlay" class="notice-overlay" role="dialog" aria-modal="true" aria-labelledby="notice-heading"
         aria-describedby="notice-text">
         <div class="notice-dialog">
-            <h1 id="notice-heading">Before you begin</h1>
+            <h1 id="notice-heading">Before you publish</h1>
 
-            <p id="notice-text">
-                This is a placeholder for the statement you will write later.
-            </p>
+            <div id="notice-text">
+                <p>
+                    Anything you write will be visible to other visitors in the
+                    exhibition.
+                </p>
+                <p>
+                    Posts and replies may be used and quoted in a University of
+                    Oslo master's thesis. They are also planned to be published on
+                    a public website that visualises posts and the connections
+                    between them.
+                </p>
+                <p>
+                    <strong>
+                        Do not write names, contact details, or any other
+                        information that could identify you or someone else.
+                    </strong>
+                </p>
+                <p>
+                    Posts are stored until the project data is deleted, no later
+                    than 30 June 2027. Only the student researcher has access to
+                    the database.
+                </p>
+                <p>
+                    This digital wall is intended for visitors over the age of 18.
+                </p>
+                <p>
+                    If you would like a post removed, you can contact <span style="color: blue;">gjermupm@uio.no</span>
+                    and provide enough information for the post to be
+                    found.
+                </p>
+            </div>
 
             <label class="notice-confirmation">
                 <input id="notice-checkbox" type="checkbox">
-                <span>I have read and understood the statement.</span>
+                <span>
+                    I am over 18 and I have read and understood this information.
+                </span>
             </label>
 
             <button id="notice-continue" type="button" disabled>
@@ -29,6 +59,8 @@
             </button>
         </div>
     </div>
+
+
 
     <main id="controller-app" hidden>
         <section id="controller-connecting">
@@ -40,17 +72,22 @@
                 <div id="controller-colour" class="controller-colour" aria-label="Your controller colour"></div>
 
                 <button id="start-root-node" type="button">
-                    Start a new thought
+                    Add a new question
                 </button>
                 <button id="start-reply-node" type="button" disabled>
-                    Reply to selected thought
+                    Reply to selected
                 </button>
 
             </header>
 
             <p id="capture-status" class="capture-status" aria-live="polite">
-                Move your object over an orange thought to select it.
+                Move your object over a circle interact with select it.
             </p>
+
+            <button id="read-thread-button" class="secondary-button" type="button" disabled>
+                Read the whole discussion/thread
+            </button>
+
 
             <div id="trackpad" class="trackpad" aria-label="Touch and drag here to move your object"></div>
         </section>
@@ -72,7 +109,7 @@
                 <p id="form-error" class="form-message" role="alert" hidden></p>
 
                 <button id="submit-root-node" type="submit">
-                    Add to the forest
+                    Add contribution
                 </button>
             </form>
         </section>
@@ -82,7 +119,7 @@
                 Back
             </button>
 
-            <h1>Reply to selected thought</h1>
+            <h1>Reply to selected contribution</h1>
 
             <p id="replying-to" class="replying-to"></p>
 
@@ -100,6 +137,17 @@
                 </button>
             </form>
         </section>
+
+        <section id="thread-view" hidden>
+            <button id="back-from-thread-button" class="secondary-button" type="button">
+                Back to controller
+            </button>
+
+            <h1>Discussion</h1>
+
+            <div id="thread-content" class="thread-content"></div>
+        </section>
+
 
 
         <section id="controller-full" hidden>
