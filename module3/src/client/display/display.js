@@ -49,7 +49,7 @@ const ROOT_LABEL_PADDING_Y = 7;
 const ROOT_LABEL_MAX_WIDTH = 220;
 const ROOT_LABEL_FONT_SIZE = 14;
 
-const CURSOR_SMOOTHING = 0.08;
+const CURSOR_SMOOTHING = 0.2;
 
 let collisionElapsed = 0;
 let labelElapsed = 0;
@@ -82,6 +82,8 @@ pixiApp.stage.addChild(labelLayer);
 renderLegend();
 
 pixiApp.ticker.add((ticker) => {
+  updateSmoothedCursors(ticker.deltaTime);
+  positionCursors();
   animateForestNodes(ticker.deltaTime);
 });
 
@@ -524,52 +526,58 @@ function renderCursors(cursors) {
       cursorElements.set(cursor.id, element);
     }
 
-    const x = cursor.x * cursorLayer.clientWidth;
-    const y = cursor.y * cursorLayer.clientHeight;
-
     element.style.backgroundColor = cursor.colour;
     element.classList.toggle(
       "cursor--capturing",
       cursor.capturedNodeId !== null,
     );
-
-    element.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    if (!smoothedCursors.has(cursor.id)) {
+      smoothedCursors.set(cursor.id, { x: cursor.x, y: cursor.y });
+    }
   }
 }
 
+function positionCursors() {
+  const width = pixiApp.screen.width;
+  const height = pixiApp.screen.height;
+
+  for (const [cursorId, element] of cursorElements) {
+    const cursor = smoothedCursors.get(cursorId);
+
+    if (!cursor) {
+      continue;
+    }
+
+    element.style.transform =
+      `translate3d(${cursor.x * width}px, ${cursor.y * height}px, 0) ` +
+      `translate(-50%, -50%)`;
+  }
+}
+
+const edgeGraphics = new Graphics();
+edgeLayer.addChild(edgeGraphics);
+
 function renderEdges() {
-  edgeLayer.removeChildren();
+  edgeGraphics.clear();
 
   for (const nodeView of forestNodes.values()) {
-    if (nodeView.node.parentId === null) {
-      continue;
-    }
+    if (nodeView.node.parentId === null) continue;
 
     const parentView = forestNodes.get(nodeView.node.parentId);
+    if (!parentView) continue;
 
-    if (!parentView) {
-      continue;
-    }
-
-    const edge = new Graphics()
+    edgeGraphics
       .moveTo(parentView.container.x, parentView.container.y)
-      .lineTo(nodeView.container.x, nodeView.container.y)
-      .stroke({
-        color: "#111111",
-        width: 2,
-        alpha: 0.55,
-      });
-
-    edgeLayer.addChild(edge);
+      .lineTo(nodeView.container.x, nodeView.container.y);
   }
+
+  edgeGraphics.stroke({ color: "#111111", width: 2, alpha: 0.55 });
 }
 
 function animateForestNodes(deltaTime) {
   if (forestNodes.size === 0) {
     return;
   }
-
-  updateSmoothedCursors(deltaTime);
 
   const time = performance.now();
   const smoothing = 1 - Math.pow(1 - MOTION_SMOOTHING, deltaTime);
@@ -603,23 +611,15 @@ function animateForestNodes(deltaTime) {
     nodeView.container.y += (targetY - nodeView.container.y) * smoothing;
   }
 
-  const secondsSinceLastFrame = deltaTime / 60;
+  resolveNodeCollisions();
 
-  collisionElapsed += secondsSinceLastFrame;
-  labelElapsed += secondsSinceLastFrame;
-
-  if (collisionElapsed >= COLLISION_UPDATE_INTERVAL) {
-    resolveNodeCollisions();
-    collisionElapsed = 0;
-  }
+  labelElapsed += deltaTime / 60;
 
   if (labelElapsed >= LABEL_UPDATE_INTERVAL) {
     updateRootPreviewLabels();
     labelElapsed = 0;
   }
 
-  resolveNodeCollisions();
-  updateRootPreviewLabels();
   renderEdges();
 }
 
@@ -666,10 +666,17 @@ function resolveNodeCollisions() {
 
         let deltaX = secondNode.container.x - firstNode.container.x;
         let deltaY = secondNode.container.y - firstNode.container.y;
-        let distance = Math.hypot(deltaX, deltaY);
 
         const minimumDistance =
           firstNode.radius + secondNode.radius + NODE_SEPARATION;
+
+        const distanceSquared = deltaX * deltaX + deltaY * deltaY;
+
+        if (distanceSquared >= minimumDistance * minimumDistance) {
+          continue;
+        }
+
+        let distance = Math.sqrt(distanceSquared);
 
         if (distance >= minimumDistance) {
           continue;

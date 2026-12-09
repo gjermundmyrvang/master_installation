@@ -1,3 +1,7 @@
+[hidden] {
+  display: none !important;
+}
+
 :root {
   font-family: "Fraunces", Georgia, serif;
   color: #111;
@@ -20,6 +24,7 @@ body {
   place-items: center;
   padding: 1.5rem;
   background: #fff;
+  overflow: auto;
 }
 
 .notice-dialog {
@@ -61,6 +66,10 @@ button:disabled {
   opacity: 0.35;
 }
 
+button:not(:disabled) {
+  opacity: 1;
+}
+
 #controller-app {
   padding: 1.5rem;
 }
@@ -73,7 +82,7 @@ button:disabled {
 #controller-ready {
   min-height: calc(100dvh - 3rem);
   display: grid;
-  grid-template-rows: auto auto minmax(18rem, 1fr);
+  grid-template-rows: auto auto auto minmax(18rem, 1fr);
   gap: 1.5rem;
 }
 
@@ -105,6 +114,11 @@ button:disabled {
   width: auto;
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
+  transition:
+    opacity 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
 }
 
 #root-node-form-view {
@@ -164,10 +178,35 @@ textarea {
   max-height: 35dvh;
   min-height: 2.8rem;
   margin: 0;
-  line-height: 1.4;
+  padding: 0.9rem 1rem;
   overflow-y: auto;
+  border-left: 4px solid #111;
+  background: #f2f2f2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.capture-status--root {
+  border-left-color: #e87516;
+  background: #fff0e3;
+}
+
+.capture-status--reply {
+  border-left-color: #d4b000;
+  background: #fff9cf;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capture-status {
+    transition: none;
+  }
 }
 
 .replying-to {
@@ -175,4 +214,48 @@ textarea {
   padding-left: 0.75rem;
   border-left: 4px solid #111;
   line-height: 1.4;
+}
+
+#thread-view {
+  padding-top: 1rem;
+  min-height: 100dvh;
+}
+
+#thread-view h1 {
+  font-size: 1.5rem;
+}
+
+.thread-content {
+  display: grid;
+  gap: 1rem;
+}
+
+.thread-node {
+  --thread-depth: 0;
+
+  margin-left: calc(var(--thread-depth) * 0.9rem);
+  padding: 0.9rem 1rem;
+
+  border-left: 4px solid #d4b000;
+  background: #fff9cf;
+}
+
+.thread-node--root {
+  border-left-color: #e87516;
+  background: #fff0e3;
+}
+
+.thread-node--selected {
+  outline: 3px solid #111;
+  outline-offset: 3px;
+}
+
+.thread-node__text {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

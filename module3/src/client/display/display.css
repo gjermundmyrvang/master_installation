@@ -36,7 +36,6 @@ body {
   pointer-events: none;
   will-change: transform;
   transform: translate(-50%, -50%);
-  transition: transform 30ms linear;
 }
 
 #display-status {
@@ -59,7 +58,6 @@ body {
   left: 1.5rem;
   width: 14rem;
   padding: 0.75rem;
-  background: #fff;
   box-shadow: 5px 5px 10px black;
 }
 
