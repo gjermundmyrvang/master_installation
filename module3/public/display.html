@@ -5,21 +5,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Shared Display</title>
+
+    <link rel="stylesheet" href="/src/client/display/display.css">
 </head>
 
 <body>
-    <main>
-        <h1>Shared display</h1>
+    <main id="display-app">
+        <div id="pixi-container" aria-label="Shared forest display"></div>
 
-        <p>
-            Server connection:
-            <strong id="connection-status">Connecting…</strong>
-        </p>
+        <section id="qr-panel" aria-label="Join the installation">
+            <img id="controller-qr-code" alt="QR code for opening the controller">
+        </section>
 
-        <p>
-            Connected browser clients:
-            <strong id="client-count">0</strong>
-        </p>
+        <div id="cursor-layer" aria-label="Active visitor cursors"></div>
+
+        <aside id="display-status">
+            <p>
+                Server:
+                <strong id="connection-status">Connecting…</strong>
+            </p>
+
+            <p>
+                Controllers:
+                <strong id="controller-count">0 / 3</strong>
+            </p>
+        </aside>
     </main>
 
     <script src="/socket.io/socket.io.js"></script>

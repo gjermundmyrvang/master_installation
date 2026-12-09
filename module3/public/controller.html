@@ -5,16 +5,111 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Controller</title>
+
+    <link rel="stylesheet" href="/src/client/controller/controller.css">
 </head>
 
 <body>
-    <main>
-        <h1>Controller</h1>
+    <div id="notice-overlay" class="notice-overlay" role="dialog" aria-modal="true" aria-labelledby="notice-heading"
+        aria-describedby="notice-text">
+        <div class="notice-dialog">
+            <h1 id="notice-heading">Before you begin</h1>
 
-        <p>
-            Server connection:
-            <strong id="connection-status">Connecting…</strong>
-        </p>
+            <p id="notice-text">
+                This is a placeholder for the statement you will write later.
+            </p>
+
+            <label class="notice-confirmation">
+                <input id="notice-checkbox" type="checkbox">
+                <span>I have read and understood the statement.</span>
+            </label>
+
+            <button id="notice-continue" type="button" disabled>
+                Continue
+            </button>
+        </div>
+    </div>
+
+    <main id="controller-app" hidden>
+        <section id="controller-connecting">
+            <p>Connecting…</p>
+        </section>
+
+        <section id="controller-ready" hidden>
+            <header class="controller-header">
+                <div id="controller-colour" class="controller-colour" aria-label="Your controller colour"></div>
+
+                <button id="start-root-node" type="button">
+                    Start a new thought
+                </button>
+                <button id="start-reply-node" type="button" disabled>
+                    Reply to selected thought
+                </button>
+
+            </header>
+
+            <p id="capture-status" class="capture-status" aria-live="polite">
+                Move your object over an orange thought to select it.
+            </p>
+
+            <div id="trackpad" class="trackpad" aria-label="Touch and drag here to move your object"></div>
+        </section>
+
+        <section id="root-node-form-view" hidden>
+            <button id="cancel-root-node" class="secondary-button" type="button">
+                Back
+            </button>
+
+            <h1>Start a new thought</h1>
+
+            <form id="root-node-form">
+                <label for="root-node-text">Your contribution</label>
+
+                <textarea id="root-node-text" name="text" rows="9" maxlength="10000" required></textarea>
+
+                <p id="word-count" class="word-count">0 / 500 words</p>
+
+                <p id="form-error" class="form-message" role="alert" hidden></p>
+
+                <button id="submit-root-node" type="submit">
+                    Add to the forest
+                </button>
+            </form>
+        </section>
+
+        <section id="reply-node-form-view" hidden>
+            <button id="cancel-reply-node" class="secondary-button" type="button">
+                Back
+            </button>
+
+            <h1>Reply to selected thought</h1>
+
+            <p id="replying-to" class="replying-to"></p>
+
+            <form id="reply-node-form">
+                <label for="reply-node-text">Your reply</label>
+
+                <textarea id="reply-node-text" name="text" rows="9" maxlength="10000" required></textarea>
+
+                <p id="reply-word-count" class="word-count">0 / 500 words</p>
+
+                <p id="reply-form-error" class="form-message" role="alert" hidden></p>
+
+                <button id="submit-reply-node" type="submit">
+                    Add reply
+                </button>
+            </form>
+        </section>
+
+
+        <section id="controller-full" hidden>
+            <p>All controller spaces are currently in use.</p>
+            <p>Please try again shortly.</p>
+        </section>
+
+        <section id="controller-error" hidden>
+            <p>Unable to connect to the installation.</p>
+        </section>
     </main>
 
     <script src="/socket.io/socket.io.js"></script>

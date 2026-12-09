@@ -1,6 +1,8 @@
 node_modules/
 data/forest.json
+data/forest.json.tmp
 data/forest.backup.json
 .env
 !.env.example
 npm-debug.log*
+.DS_Store
