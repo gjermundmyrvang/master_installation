@@ -13,6 +13,7 @@ import {
   AggregateInvoice,
   type TaskImpactTotals,
 } from "./components/AggregateInvoice";
+import ReceiptPrinter from "./components/ReceiptPrinter";
 
 const ACTIVE_GENERATION_DURATION_MS = 60_000;
 
@@ -269,6 +270,7 @@ export default function App() {
     <Routes>
       <Route path="/live" element={<LivePage />} />
       <Route path="/totals" element={<TotalsPage />} />
+      <Route path="/receipt" element={<ReceiptPrinter />} />
       <Route path="*" element={<Navigate replace to="/live" />} />
     </Routes>
   );
