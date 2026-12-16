@@ -1,4 +1,4 @@
-ALLOWED_ORIGIN = "http://localhost:5173"
+ALLOWED_ORIGIN = ["http://localhost:5173", "http://localhost:5174"]
 
 SUBJECTS: list[str] = [
     # Department and computing history
@@ -116,3 +116,16 @@ IMPACT_ESTIMATION_METHOD = (
     "EcoLogits 0.12.0; provider=openai; electricity_mix_zone=NOR; "
     "estimates are ranges; lower precision warning may apply"
 )
+
+
+# Fan speed in percent. The fan idles at the default and runs at the speed
+# matching the task's effort_label while a prompt is waiting for its response.
+FAN_DEFAULT_PERCENT = 10
+
+FAN_SPEED_BY_EFFORT: dict[str, int] = {
+    "Tiny effort": 50,
+    "Easy effort": 62,
+    "Light effort": 75,
+    "Medium effort": 88,
+    "Heavy effort": 100,
+}

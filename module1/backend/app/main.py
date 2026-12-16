@@ -1,6 +1,6 @@
 from dotenv import load_dotenv
-import base64
 import os
+from contextlib import asynccontextmanager
 from uuid import uuid4
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,6 +10,7 @@ from openai import OpenAI
 from supabase import Client, create_client
 
 from app.constants import *
+from app.fan import FanController
 
 load_dotenv()
 
@@ -18,13 +19,26 @@ EcoLogits.init(
     electricity_mix_zone="NOR",
 )
 
-app = FastAPI(title="Prompt Device API")
+# Controls the Arduino fan. Reads FAN_ENABLED and FAN_SERIAL_PORT from .env.
+fan = FanController.from_env(default_percent=FAN_DEFAULT_PERCENT)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    fan.start()
+    try:
+        yield
+    finally:
+        fan.stop()
+
+
+app = FastAPI(title="Prompt Device API", lifespan=lifespan)
 
 # Vite normally runs on port 5173 during development.
 # This permits only that local frontend to call this API.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[ALLOWED_ORIGIN],
+    allow_origins=ALLOWED_ORIGIN,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=[],
@@ -210,15 +224,21 @@ def generate_prompt(request: GenerateRequest) -> GenerateResponse:
 
     task = ALLOWED_TASKS[request.task_id]
     max_output_tokens = int(task["max_output_tokens"])
+    fan_percent = FAN_SPEED_BY_EFFORT.get(
+        str(task["effort_label"]), FAN_DEFAULT_PERCENT
+    )
 
     try:
         openai_client = OpenAI()
 
-        text_response = openai_client.responses.create(
-            model=MODEL_NAME,
-            input=prompt,
-            max_output_tokens=max_output_tokens,
-        )
+        # The fan runs at the task's speed until the response is back, and
+        # returns to the default afterwards, also if the request fails.
+        with fan.effort(fan_percent):
+            text_response = openai_client.responses.create(
+                model=MODEL_NAME,
+                input=prompt,
+                max_output_tokens=max_output_tokens,
+            )
 
         generated_text = text_response.output_text
         impact_estimates = get_impact_estimates(text_response)
