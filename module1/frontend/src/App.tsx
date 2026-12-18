@@ -272,7 +272,7 @@ function App() {
             </p>
           ) : (
             <>
-              <p className="min-h-[1.25em] text-violet-600">
+              <p className="min-h-[1.25em] text-ring-cyan">
                 <TypeWriter
                   key={currentTask.id}
                   text={currentTask.instruction}
@@ -281,7 +281,7 @@ function App() {
                 />
               </p>
 
-              <p className="mt-4 min-h-[2.5em] text-teal-700">
+              <p className="mt-4 min-h-[2.5em] text-ring-amber">
                 <TypeWriter
                   key={subjectIndex}
                   text={currentSubject}
